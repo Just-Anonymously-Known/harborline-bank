@@ -286,14 +286,14 @@ async function scheduleTransfer(req, res) {
   if (!recipient) return res.status(400).json({ error: 'Recipient account was not found.' });
   const sender = await User.findById(req.session.user.id).select('transferReviewThresholdCents');
   if (sender?.transferReviewThresholdCents > 0 && amount >= sender.transferReviewThresholdCents) return res.status(409).json({ error: 'This amount requires administrator review. Submit it as an immediate transfer to send it for review.' });
-  const transfer = await ScheduledTransfer.create({ userId: req.session.user.id, fromAccountId: from._id, toAccountId: to._id, amountCents: amount, memo, category, scheduledAt });
-  res.status(201).json({ message: `Transfer scheduled for ${scheduledAt.toLocaleString()}.`, transfer: { id: String(transfer._id), scheduledAt, amount: money(amount), status: transfer.status } });
+  const transfer = await ScheduledTransfer.create({ userId: req.session.user.id, fromAccountId: from._id, toAccountId: to._id, amountCents: amount, memo, category, scheduledAt, repeat: ['weekly', 'monthly'].includes(req.body.repeat) ? req.body.repeat : 'none' });
+  res.status(201).json({ message: `${transfer.repeat === 'none' ? 'Transfer' : 'Recurring ' + transfer.repeat + ' transfer'} scheduled for ${scheduledAt.toLocaleString()}.`, transfer: { id: String(transfer._id), scheduledAt, amount: money(amount), status: transfer.status } });
 }
 
 async function listScheduledTransfers(req, res) {
   await processDueTransfers();
   const transfers = await ScheduledTransfer.find({ userId: req.session.user.id }).sort({ scheduledAt: -1 }).limit(100).populate('toAccountId', 'accountNumber nickname').lean();
-  res.json({ transfers: transfers.map(item => ({ id: String(item._id), scheduledAt: item.scheduledAt, amount: money(item.amountCents), status: item.status, failureReason: item.failureReason || '', memo: item.memo, recipient: item.toAccountId?.nickname || `•••• ${item.toAccountId?.accountNumber?.slice(-4) || ''}` })) });
+  res.json({ transfers: transfers.map(item => ({ id: String(item._id), repeat: item.repeat || 'none', scheduledAt: item.scheduledAt, amount: money(item.amountCents), status: item.status, failureReason: item.failureReason || '', memo: item.memo, recipient: item.toAccountId?.nickname || `•••• ${item.toAccountId?.accountNumber?.slice(-4) || ''}` })) });
 }
 
 async function cancelScheduledTransfer(req, res) {

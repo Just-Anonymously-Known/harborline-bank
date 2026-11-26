@@ -165,3 +165,13 @@ The chatbot answers common navigation and banking questions. It does not access 
 - First-time visitors see 4 onboarding screens (Next/Back/Skip, dots, swipe). Shown once per browser (`hl_onboarding_seen` in localStorage).
 - "Create account" is now 5 screens with a progress bar: name and contact, about you (18+ check), address, employment and account use, password (live rules, review, consent). Each step is validated before Continue; Back keeps your answers.
 - The `/api/register` request is unchanged. Tests: `node test_wiz.js`.
+
+## v6 additions
+- **Spending insights** (`GET /api/insights`): money in/out per month and spending by category. Own-account moves and savings goals are excluded.
+- **PDF statements** (`GET /api/statement/pdf?accountId=&start=&end=`).
+- **Recurring transfers**: schedule a transfer with Repeat = weekly or monthly. The next one is created after each run; cancel any time.
+- **Bills and airtime** (`/api/bills/providers`, `/api/bills/pay`): ledger kind `bill_payment`, debit alert and PDF receipt.
+- **Money requests** (`/api/requests`, `/:id/pay|decline|cancel`): in-app notification, one-tap pay.
+- **New-device sign-in alert**: email when a sign-in comes from a device not seen before.
+- **Keep Render awake**: add a free UptimeRobot HTTP monitor for `https://harborline-bank.onrender.com/api/health` every 5 minutes.
+- Tests: `node test_features.js`.

@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   memo: { type: String, required: true, maxlength: 100 },
   category: { type: String, default: 'Transfer' },
   scheduledAt: { type: Date, required: true, index: true },
+  repeat: { type: String, enum: ['none', 'weekly', 'monthly'], default: 'none' },
   status: { type: String, enum: ['scheduled', 'processing', 'completed', 'failed', 'canceled'], default: 'scheduled', index: true },
   processingAt: Date,
   failureReason: { type: String, maxlength: 160 }

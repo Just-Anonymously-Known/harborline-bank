@@ -49,6 +49,12 @@ async function processDueTransfers() {
         ], { session: dbSession, ordered: true });
         outEntryId = created[0]._id; inEntryId = created[1]._id;
         job.status = 'completed'; job.processingAt = undefined; await job.save({ session: dbSession });
+        if (job.repeat === 'weekly' || job.repeat === 'monthly') {
+          const next = new Date(job.scheduledAt);
+          if (job.repeat === 'weekly') next.setUTCDate(next.getUTCDate() + 7); else next.setUTCMonth(next.getUTCMonth() + 1);
+          while (next.getTime() <= Date.now()) { if (job.repeat === 'weekly') next.setUTCDate(next.getUTCDate() + 7); else next.setUTCMonth(next.getUTCMonth() + 1); }
+          await ScheduledTransfer.create([{ userId: job.userId, fromAccountId: job.fromAccountId, toAccountId: job.toAccountId, amountCents: job.amountCents, memo: job.memo, category: job.category, scheduledAt: next, repeat: job.repeat }], { session: dbSession });
+        }
         completed = true;
         await notify(owner._id, 'Scheduled transfer sent', `$${fmtMoney(job.amountCents)} sent to ${recipient.name}.`, dbSession);
         await notify(recipient._id, 'Transfer received', `$${fmtMoney(job.amountCents)} received from ${owner.name}.`, dbSession);
