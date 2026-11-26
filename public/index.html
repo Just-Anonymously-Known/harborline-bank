@@ -190,7 +190,7 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 .req-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .req-actions button{flex:1;min-width:90px}
 
-.phone-row{display:flex;gap:8px}.phone-row select{flex:0 0 112px;min-width:0;font-weight:700}.phone-row input{flex:1;min-width:0}
+.phone-field{grid-column:1/-1}.phone-row{display:flex;gap:8px;width:100%}.phone-row input,.phone-row select{margin-top:0}.phone-label{margin-bottom:0}.phone-row select{flex:0 0 112px;min-width:0;font-weight:700}.phone-row input{flex:1;min-width:0}
 .phone-label{display:block;margin-bottom:6px}
 
 /* ===== onboarding v2 (modern hero) ===== */
@@ -263,6 +263,11 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 }
 @media(max-width:380px){.onb-visual{height:260px}.v-phone{height:250px}.v-globe{width:180px;height:180px}}
 @media(prefers-reduced-motion:reduce){.v-pill,.v-cur{animation:none}}
+
+.wiz-nav .ghost,.onb-nav .ghost{background:transparent!important;border:1.5px solid var(--border)!important;color:var(--text)!important}
+.wiz-nav .ghost:hover{background:var(--surface-3)!important}
+.pw-rules{margin-top:10px}.pw-rules li{font-weight:500}.pw-rules li.ok{font-weight:600}
+#onboardingView .onb-nav .ghost{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important}
 </style></head><body>
 <header class="top"><button id="menuToggle" class="menu-toggle hidden" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="logo"><span class="mark">✳</span> harborline</div><div class="top-right"><button class="bell" id="notificationToggle" aria-label="Notifications">♧<span id="notificationBadge" class="badge hidden"></span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">☾</button><label class="lang-pick notranslate" translate="no"><span class="sr">Language</span><select id="langSelect" aria-label="Language"></select></label><span id="topUser" class="notranslate">Sign in</span><button id="globalRefresh" class="secondary small hidden" type="button" aria-label="Refresh balances and activity" title="Refresh balances and activity">↻ Refresh</button><button id="globalLogout" class="secondary small hidden">Sign out</button></div><div id="notificationPanel" class="notifications hidden"><div class="card-head"><h2>Notifications</h2><button class="text-button" id="closeNotifications">Close</button></div><div id="notificationList" class="notice-list"></div></div></header>
 <div id="maintenanceBanner" class="noticebox hidden" style="max-width:1152px;margin:12px auto 0"></div>
@@ -297,7 +302,7 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 <label class="field">First name<input name="firstName" autocomplete="given-name" required maxlength="50"></label>
 <label class="field">Last name<input name="lastName" autocomplete="family-name" required maxlength="50"></label>
 <label class="field span-2">Email address<input name="email" type="email" autocomplete="email" required></label>
-<div class="field phone-field"><span class="phone-label">Mobile number</span><div class="phone-row"><select id="phoneCode" aria-label="Country code" autocomplete="tel-country-code"></select><input id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" required maxlength="18" aria-label="Phone number"></div><input type="hidden" name="phone" id="phoneFull"></div>
+<div class="field span-2 phone-field"><span class="phone-label">Mobile number</span><div class="phone-row"><select id="phoneCode" aria-label="Country code" autocomplete="tel-country-code"></select><input id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" required maxlength="18" aria-label="Phone number"></div><input type="hidden" name="phone" id="phoneFull"></div>
 </div></div>
 <div class="form-section wiz-step hidden" data-step="1"><div class="section-title"><span class="step-number">2</span><div><strong>About you</strong><small>Identity details</small></div></div>
 <div class="form-grid">
@@ -322,7 +327,7 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 <label class="field span-2">Tax residence country<input name="taxResidence" autocomplete="country-name" placeholder="Country where you are tax resident" required></label>
 </div><p class="compliance-note">In a real international bank, additional checks may include proof of identity, proof of address, tax identification, sanctions screening and source-of-funds verification.</p></div>
 <div class="form-section wiz-step hidden" data-step="4"><div class="section-title"><span class="step-number">4</span><div><strong>Secure your account</strong><small>Create a strong password</small></div></div>
-<label class="field password-field">Password<div class="password-wrap"><input id="registerPassword" name="password" type="password" minlength="12" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,128}" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Show password" aria-pressed="false">Show</button></div><span class="muted">12+ characters, uppercase, lowercase, number and special character.</span></label>
+<label class="field password-field">Password<div class="password-wrap"><input id="registerPassword" name="password" type="password" minlength="12" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,128}" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
 <label class="field password-field">Confirm password<div class="password-wrap"><input id="confirmPassword" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
 <label class="consent-row"><input type="checkbox" name="termsAccepted" required><span>I confirm that the information provided is accurate and agree to the <a href="#" id="termsLink">Terms & Conditions</a> and <a href="#" id="privacyLink">Privacy Notice</a>.</span></label>
 <label class="consent-row"><input type="checkbox" name="emailOptIn"><span>I agree to receive optional Harborline product updates by email.</span></label>
@@ -719,7 +724,7 @@ $('#insMonths').onchange=loadInsights;
 // Bills
 let providers=[];
 async function loadBills(){try{$('#billSource').innerHTML=$('#transferSource').innerHTML;if(!providers.length){providers=(await api('/api/bills/providers')).providers;const groups={};providers.forEach(p=>(groups[p.group]=groups[p.group]||[]).push(p));$('#billProvider').innerHTML=Object.keys(groups).map(g=>'<optgroup label="'+esc(g)+'">'+groups[g].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</optgroup>').join('');syncRef()}
- const t=(await api('/api/transactions?limit=100')).transactions.filter(x=>x.kind==='bill_payment').slice(0,8);
+ const t=((await api('/api/transactions?limit=100')).transactions||[]).filter(x=>x.kind==='bill_payment').slice(0,8);
  $('#billHistory').innerHTML=t.length?t.map(x=>'<div class="notice-row"><strong>$'+fm(x.amount)+' · '+esc(x.counterparty_name||'Biller')+'</strong><small>'+new Date(x.createdAt).toLocaleString()+' · <a href="#" data-bill-receipt="'+esc(x._id)+'">Receipt</a></small></div>').join(''):'<div class="empty">No bill payments yet.</div>'}catch(e){toast(e.message)}}
 function syncRef(){const p=providers.find(x=>x.id===$('#billProvider').value);if(p){$('#billRefLabel').textContent=p.refLabel;$('#billRef').placeholder=p.refLabel}}
 $('#billProvider').onchange=syncRef;
