@@ -190,7 +190,7 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 .req-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .req-actions button{flex:1;min-width:90px}
 
-.phone-row{display:flex;gap:8px}.phone-row select{flex:0 0 42%;max-width:170px;min-width:0}.phone-row input{flex:1;min-width:0}
+.phone-row{display:flex;gap:8px}.phone-row select{flex:0 0 112px;min-width:0;font-weight:700}.phone-row input{flex:1;min-width:0}
 .phone-label{display:block;margin-bottom:6px}
 
 /* ===== onboarding v2 (modern hero) ===== */
@@ -758,7 +758,10 @@ const C="AF|Afghanistan|93;AL|Albania|355;DZ|Algeria|213;AS|American Samoa|1684;
 const list=C.split(';').map(x=>x.split('|'));
 const flag=iso=>iso.replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0)));
 const sel=$('#phoneCode'),num=$('#phoneNumber'),full=$('#phoneFull');
-sel.innerHTML=list.map(c=>'<option value="'+c[0]+'" data-code="'+c[2]+'">'+flag(c[0])+' '+c[1]+' (+'+c[2]+')</option>').join('');
+sel.innerHTML=list.map(c=>'<option value="'+c[0]+'" data-code="'+c[2]+'">'+c[0]+' +'+c[2]+'</option>').join('');
+const labels=full=>{[...sel.options].forEach((o,i)=>{const c=list[i];o.textContent=full?c[1]+' (+'+c[2]+')':c[0]+' +'+c[2]})};
+['focus','mousedown','touchstart'].forEach(ev=>sel.addEventListener(ev,()=>labels(true),{passive:true}));
+['change','blur'].forEach(ev=>sel.addEventListener(ev,()=>labels(false)));
 let guess='NG';try{const r=((navigator.languages&&navigator.languages[0])||navigator.language||'').split('-')[1];if(r&&list.some(c=>c[0]===r.toUpperCase()))guess=r.toUpperCase()}catch(e){}
 sel.value=guess;
 function dial(){const o=sel.options[sel.selectedIndex];return o?o.dataset.code:''}
