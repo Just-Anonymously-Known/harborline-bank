@@ -153,3 +153,15 @@ The chatbot answers common navigation and banking questions. It does not access 
 - The amount plus fee is held immediately and shows as **Processing**. Admins review it under **International transfers** and **Approve** (marked completed) or **Reject** (full refund). Customers can also cancel a pending transfer for an instant refund. Debit, refund and completion alerts are emailed with a PDF receipt.
 - Checks: SWIFT format, IBAN checksum, minimum $10 / maximum $100,000 per transfer, daily limit (`INTL_DAILY_LIMIT`, default $25,000) and blocked countries (`INTL_BLOCKED_COUNTRIES`, default `KP,IR,SY,CU`).
 - Fee: 1% (min $2.50, max $45). Rates come from open.er-api.com; if it is unreachable the app falls back to built-in reference rates and labels them indicative.
+
+### Sign-in codes
+
+- A code works once and lasts 10 minutes. The newest code and the previous two stay valid, so a duplicate request or a slow email does not lock you out. Five wrong attempts lock the current codes; use **Send a new code**.
+- Sign-in forms ignore extra taps while a request is running and show a message while the server wakes up. If a code is rejected but an earlier tap already signed you in, the app signs you in instead of showing an error.
+- Rejections are logged on Render as `[otp] login code rejected: <reason>` (never the code itself).
+- To avoid slow wake-ups on Render's free plan, create a free uptime monitor (for example UptimeRobot) that opens `https://harborline-bank.onrender.com/api/health` every 5 minutes.
+
+## Onboarding and step-by-step sign-up
+- First-time visitors see 4 onboarding screens (Next/Back/Skip, dots, swipe). Shown once per browser (`hl_onboarding_seen` in localStorage).
+- "Create account" is now 5 screens with a progress bar: name and contact, about you (18+ check), address, employment and account use, password (live rules, review, consent). Each step is validated before Continue; Back keeps your answers.
+- The `/api/register` request is unchanged. Tests: `node test_wiz.js`.

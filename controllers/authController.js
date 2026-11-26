@@ -35,34 +35,40 @@ function createOtp() {
 }
 
 function setOtp(user, code, purpose) {
+  // Keep the last couple of unexpired codes of the same kind valid, so a duplicate request or a slow email still works.
+  const stillValid = user.otpPurpose === purpose && user.otpHash && user.otpExpires && user.otpExpires > new Date();
+  user.otpPrevHashes = stillValid ? [user.otpHash, ...(user.otpPrevHashes || [])].slice(0, 2) : [];
   user.otpHash = hashOtp(code);
   user.otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
   user.otpAttempts = 0;
   user.otpPurpose = purpose;
 }
 
+function otpProblem(user, code, purpose) {
+  if (!user || user.otpPurpose !== purpose || !user.otpHash || !user.otpExpires) return 'none';
+  if (user.otpExpires <= new Date()) return 'expired';
+  if (user.otpAttempts >= MAX_OTP_ATTEMPTS) return 'locked';
+  if (!OTP_REGEX.test(code)) return 'format';
+  const submitted = Buffer.from(String(hashOtp(code)));
+  const matches = [user.otpHash, ...(user.otpPrevHashes || [])].some(hash => {
+    const stored = Buffer.from(String(hash));
+    return stored.length === submitted.length && crypto.timingSafeEqual(stored, submitted);
+  });
+  return matches ? null : 'mismatch';
+}
+
 function isValidOtp(user, code, purpose) {
-  if (
-    !user ||
-    user.otpPurpose !== purpose ||
-    !user.otpHash ||
-    !user.otpExpires ||
-    user.otpExpires <= new Date() ||
-    user.otpAttempts >= MAX_OTP_ATTEMPTS ||
-    !OTP_REGEX.test(code)
-  ) {
-    return false;
-  }
+  const problem = otpProblem(user, code, purpose);
+  if (problem) console.warn(`[otp] ${purpose} code rejected: ${problem}${user ? ' for ' + user.email : ''}`);
+  return !problem;
+}
 
-  const storedHash = Buffer.from(String(user.otpHash));
-  const submittedHash = Buffer.from(String(hashOtp(code)));
-
-  // timingSafeEqual throws if the buffers have different lengths.
-  if (storedHash.length !== submittedHash.length) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(storedHash, submittedHash);
+function otpMessage(user, code, purpose, fallback) {
+  const problem = otpProblem(user, code, purpose);
+  if (problem === 'locked') return 'Too many incorrect attempts. Tap "Send a new code" to get a fresh one.';
+  if (problem === 'expired' || problem === 'none') return 'That code has expired or was replaced. Tap "Send a new code" and use the newest email.';
+  if (problem === 'format') return 'Enter the 6-digit code exactly as shown in the email.';
+  return fallback;
 }
 
 function clearOtp(user) {
@@ -70,6 +76,7 @@ function clearOtp(user) {
   user.otpExpires = undefined;
   user.otpPurpose = undefined;
   user.otpAttempts = 0;
+  user.otpPrevHashes = [];
 }
 
 function codeEmail(title, intro) {
@@ -252,7 +259,7 @@ async function resendOtp(req, res) {
   const email = normalizeEmail(req.body?.email || req.session.pendingEmail);
 
   const user = await User.findOne({ email }).select(
-    '+otpHash +otpExpires +otpAttempts +otpPurpose'
+    '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
 
   if (!user || user.verified) {
@@ -279,19 +286,20 @@ async function verifyOtp(req, res) {
   const code = String(req.body?.code || '').trim();
 
   const user = await User.findOne({ email }).select(
-    '+otpHash +otpExpires +otpAttempts +otpPurpose'
+    '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
 
   const valid = isValidOtp(user, code, 'signup');
 
   if (!valid) {
+    const message = otpMessage(user, code, 'signup', 'That code is incorrect. Check the newest email and try again.');
     if (user && !user.verified) {
       user.otpAttempts = (user.otpAttempts || 0) + 1;
       await user.save();
     }
 
     return res.status(400).json({
-      error: 'That code is invalid or expired. Request a new code and try again.'
+      error: message
     });
   }
 
@@ -351,19 +359,20 @@ async function verifyLoginOtp(req, res) {
   const code = String(req.body?.code || '').trim();
 
   const user = await User.findOne({ email }).select(
-    '+otpHash +otpExpires +otpAttempts +otpPurpose'
+    '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
 
   const valid = isValidOtp(user, code, 'login');
 
   if (!valid) {
+    const message = otpMessage(user, code, 'login', 'That code is incorrect. Check the newest email and try again.');
     if (user) {
       user.otpAttempts = (user.otpAttempts || 0) + 1;
       await user.save();
     }
 
     return res.status(400).json({
-      error: 'That sign-in code is invalid or expired.'
+      error: message
     });
   }
 
@@ -384,7 +393,7 @@ async function resendLoginOtp(req, res) {
   );
 
   const user = await User.findOne({ email }).select(
-    '+otpHash +otpExpires +otpAttempts +otpPurpose'
+    '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
 
   if (!user || !user.verified || user.otpPurpose !== 'login') {
@@ -443,19 +452,20 @@ async function resetPassword(req, res) {
   }
 
   const user = await User.findOne({ email }).select(
-    '+otpHash +otpExpires +otpAttempts +otpPurpose'
+    '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
 
   const valid = isValidOtp(user, code, 'reset');
 
   if (!valid) {
+    const message = otpMessage(user, code, 'reset', 'That code is incorrect. Check the newest email and try again.');
     if (user) {
       user.otpAttempts = (user.otpAttempts || 0) + 1;
       await user.save();
     }
 
     return res.status(400).json({
-      error: 'That reset code is invalid or expired.'
+      error: message
     });
   }
 

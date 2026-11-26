@@ -31,6 +31,7 @@ const userSchema = new mongoose.Schema({
   otpHash: { type: String, select: false },
   otpExpires: { type: Date, select: false },
   otpAttempts: { type: Number, default: 0, select: false },
+  otpPrevHashes: { type: [String], default: [], select: false },
   otpPurpose: { type: String, enum: ['signup', 'login', 'reset'], select: false }
 }, { timestamps: true });
 

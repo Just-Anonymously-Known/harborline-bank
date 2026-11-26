@@ -132,28 +132,80 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 :root[data-theme="dark"] .modal-bg .modal-head button{color:var(--text)}
 .kpi-card strong{display:block;white-space:nowrap;font-size:clamp(17px,2.1vw,26px);overflow-wrap:normal}
 .dashboard-kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+
+/* ===== onboarding + sign-up steps ===== */
+#onboardingView{min-height:calc(100vh - 80px);display:flex;align-items:center;justify-content:center;padding:18px 16px}
+#onboardingView.hidden{display:none!important}
+.onb-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:22px 22px 24px;position:relative;text-align:center}
+.onb-skip{position:absolute;top:12px;right:16px;margin:0}
+.onb-slide{padding:34px 6px 8px;animation:onbIn .3s ease}
+.onb-slide.hidden{display:none!important}
+.onb-art{font-size:64px;line-height:1;width:120px;height:120px;margin:0 auto 18px;display:grid;place-items:center;border-radius:32px;background:var(--surface-3);border:1px solid var(--border)}
+.onb-slide h2{margin:0 0 8px;font-size:24px;color:var(--text)}
+.onb-slide p{margin:0 auto;max-width:330px;color:var(--muted);line-height:1.5}
+.onb-dots{display:flex;gap:7px;justify-content:center;margin:20px 0}
+.onb-dots i{width:8px;height:8px;border-radius:99px;background:var(--border);transition:.25s}
+.onb-dots i.on{width:26px;background:var(--blue)}
+.onb-nav{display:flex;gap:10px}.onb-nav button{flex:1}
+.onb-nav .ghost{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer}.wiz-nav .primary,.onb-nav .primary{padding:13px 16px;border-radius:12px}
+.ghost[disabled]{visibility:hidden}
+.onb-signin{margin-top:12px}
+@keyframes onbIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.wiz-progress{margin:0 0 16px}
+.wiz-bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden}
+.wiz-bar i{display:block;height:100%;width:20%;background:var(--blue);border-radius:99px;transition:width .3s}
+.wiz-meta{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--muted)}
+.wiz-meta strong{color:var(--text)}
+.wiz-step{animation:onbIn .25s ease}
+.wiz-step.hidden{display:none!important}
+.wiz-nav{display:flex;gap:10px;margin-top:18px}.wiz-nav button{flex:1}
+.wiz-nav .ghost.hidden,.wiz-nav .hidden{display:none!important}
+.field.bad input,.field.bad select{border-color:var(--red)!important}
+.field .fielderr{display:block;color:var(--red);font-size:12.5px;margin-top:4px}
+.pw-rules{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+.pw-rules li.ok{color:var(--green)}
+.pw-rules li:before{content:"○ "}.pw-rules li.ok:before{content:"✓ "}
+.wiz-review{background:var(--surface-3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:13.5px;color:var(--text)}
+.wiz-review div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.wiz-review span{color:var(--muted)}.wiz-review b{text-align:right;word-break:break-word}
+#authView.on-register .intro{display:none}
 </style></head><body>
 <header class="top"><button id="menuToggle" class="menu-toggle hidden" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="logo"><span class="mark">✳</span> harborline</div><div class="top-right"><button class="bell" id="notificationToggle" aria-label="Notifications">♧<span id="notificationBadge" class="badge hidden"></span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">☾</button><label class="lang-pick notranslate" translate="no"><span class="sr">Language</span><select id="langSelect" aria-label="Language"></select></label><span id="topUser" class="notranslate">Sign in</span><button id="globalRefresh" class="secondary small hidden" type="button" aria-label="Refresh balances and activity" title="Refresh balances and activity">↻ Refresh</button><button id="globalLogout" class="secondary small hidden">Sign out</button></div><div id="notificationPanel" class="notifications hidden"><div class="card-head"><h2>Notifications</h2><button class="text-button" id="closeNotifications">Close</button></div><div id="notificationList" class="notice-list"></div></div></header>
 <div id="maintenanceBanner" class="noticebox hidden" style="max-width:1152px;margin:12px auto 0"></div>
 <div id="sideBackdrop" class="side-backdrop"></div><div id="google_translate_element" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden" aria-hidden="true"></div><div id="langBanner" class="lang-banner hidden"><span id="langBannerText"></span><button class="primary small" id="langBannerYes">Translate</button><button class="secondary small" id="langBannerNo">No thanks</button></div>
 <main class="wrap">
 <section id="bootView"><div class="noticebox" style="max-width:420px;margin:60px auto;text-align:center" id="bootMessage">Restoring your session…</div></section>
+<section id="onboardingView" class="hidden" aria-label="Welcome to Harborline">
+<div class="onb-card"><button type="button" class="text-button onb-skip" id="onbSkip">Skip</button>
+<div class="onb-track" id="onbTrack">
+<div class="onb-slide" data-i="0"><div class="onb-art">🏦</div><h2>Welcome to Harborline</h2><p>Modern digital banking that is simple, secure and always with you.</p></div>
+<div class="onb-slide hidden" data-i="1"><div class="onb-art">⚡</div><h2>Move money instantly</h2><p>Send to any Harborline customer in seconds. See who you paid and why, with receipts you can keep.</p></div>
+<div class="onb-slide hidden" data-i="2"><div class="onb-art">🌍</div><h2>Send money abroad</h2><p>Transfer to more than 60 currencies with the rate and fee shown before you confirm.</p></div>
+<div class="onb-slide hidden" data-i="3"><div class="onb-art">🔒</div><h2>Protected every step</h2><p>One-time email codes, instant alerts and 24/7 help from our support chat.</p></div>
+</div>
+<div class="onb-dots" id="onbDots"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="onb-nav"><button type="button" class="ghost" id="onbBack">Back</button><button type="button" class="primary" id="onbNext">Next</button></div>
+<button type="button" class="text-button onb-signin hidden" id="onbSignin">I already have an account</button>
+</div></section>
 <section id="authView" class="hidden"><div class="intro"><div class="eyebrow">Digital banking</div><h1>Banking, made simple.</h1><p>Create an account, verify your email, and transfer funds to another Harborline customer.</p></div><div class="panel auth">
 <div class="tabs"><button class="tab active" data-auth-tab="login">Sign in</button><button class="tab" data-auth-tab="register">Create account</button></div>
 <form id="loginForm"><h2>Welcome back</h2><p class="hint">Sign in securely with a one-time email code.</p><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field password-field">Password<div class="password-wrap"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-toggle="loginPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label><button class="primary full">Continue</button><button type="button" class="text-button" id="forgotLink">Forgot password?</button></form>
-<form id="registerForm" class="hidden onboarding-form">
+<form id="registerForm" class="hidden onboarding-form" novalidate>
+<div class="wiz-progress" id="wizProgress" aria-label="Sign-up progress"><div class="wiz-bar"><i id="wizFill"></i></div><div class="wiz-meta"><strong id="wizCount">Step 1 of 5</strong><span id="wizTitle"></span></div></div>
 <div class="onboarding-head"><span class="eyebrow">PERSONAL BANKING</span><h2>Let’s get your account started</h2><p class="hint">A few details help us set up your account securely.</p></div>
-<div class="form-section"><div class="section-title"><span class="step-number">1</span><div><strong>Personal details</strong><small>Tell us who you are</small></div></div>
+<div class="form-section wiz-step" data-step="0"><div class="section-title"><span class="step-number">1</span><div><strong>Your name &amp; contact</strong><small>How we reach you</small></div></div>
 <div class="form-grid">
 <label class="field">First name<input name="firstName" autocomplete="given-name" required maxlength="50"></label>
 <label class="field">Last name<input name="lastName" autocomplete="family-name" required maxlength="50"></label>
 <label class="field span-2">Email address<input name="email" type="email" autocomplete="email" required></label>
 <label class="field">Mobile number<input name="phone" type="tel" autocomplete="tel" placeholder="+234 800 000 0000" required></label>
+</div></div>
+<div class="form-section wiz-step hidden" data-step="1"><div class="section-title"><span class="step-number">2</span><div><strong>About you</strong><small>Identity details</small></div></div>
+<div class="form-grid">
 <label class="field">Date of birth<input name="dateOfBirth" type="date" autocomplete="bday" required></label>
 <label class="field">Nationality<input name="nationality" autocomplete="country-name" placeholder="e.g. Nigerian" required></label>
 <label class="field">Country of residence<select name="countryOfResidence" autocomplete="country" required><option value="">Select country</option><option>Nigeria</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Ghana</option><option>South Africa</option><option>Other</option></select></label>
 </div></div>
-<div class="form-section"><div class="section-title"><span class="step-number">2</span><div><strong>Residential address</strong><small>Your primary place of residence</small></div></div>
+<div class="form-section wiz-step hidden" data-step="2"><div class="section-title"><span class="step-number">2</span><div><strong>Residential address</strong><small>Your primary place of residence</small></div></div>
 <div class="form-grid">
 <label class="field span-2">Street address<input name="streetAddress" autocomplete="street-address" required maxlength="120"></label>
 <label class="field">City / town<input name="city" autocomplete="address-level2" required></label>
@@ -161,7 +213,7 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 <label class="field">Postal / ZIP code<input name="postalCode" autocomplete="postal-code"></label>
 <label class="field">Country<select name="addressCountry" autocomplete="country" required><option value="">Select country</option><option>Nigeria</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Ghana</option><option>South Africa</option><option>Other</option></select></label>
 </div></div>
-<div class="form-section"><div class="section-title"><span class="step-number">3</span><div><strong>Employment & account use</strong><small>Help us understand your banking needs</small></div></div>
+<div class="form-section wiz-step hidden" data-step="3"><div class="section-title"><span class="step-number">3</span><div><strong>Employment & account use</strong><small>Help us understand your banking needs</small></div></div>
 <div class="form-grid">
 <label class="field">Employment status<select name="employmentStatus" required><option value="">Select status</option><option>Employed</option><option>Self-employed</option><option>Student</option><option>Unemployed</option><option>Retired</option></select></label>
 <label class="field">Primary source of funds<select name="sourceOfFunds" required><option value="">Select source</option><option>Salary</option><option>Business income</option><option>Savings</option><option>Investments</option><option>Family support</option><option>Other</option></select></label>
@@ -169,13 +221,13 @@ body.translated-ltr,body.translated-rtl{top:0!important}
 <label class="field">Main account purpose<select name="accountPurpose" required><option value="">Select purpose</option><option>Everyday spending</option><option>Savings</option><option>Salary payments</option><option>Business transactions</option><option>International transfers</option></select></label>
 <label class="field span-2">Tax residence country<input name="taxResidence" autocomplete="country-name" placeholder="Country where you are tax resident" required></label>
 </div><p class="compliance-note">In a real international bank, additional checks may include proof of identity, proof of address, tax identification, sanctions screening and source-of-funds verification.</p></div>
-<div class="form-section"><div class="section-title"><span class="step-number">4</span><div><strong>Secure your account</strong><small>Create a strong password</small></div></div>
+<div class="form-section wiz-step hidden" data-step="4"><div class="section-title"><span class="step-number">4</span><div><strong>Secure your account</strong><small>Create a strong password</small></div></div>
 <label class="field password-field">Password<div class="password-wrap"><input id="registerPassword" name="password" type="password" minlength="12" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,128}" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Show password" aria-pressed="false">Show</button></div><span class="muted">12+ characters, uppercase, lowercase, number and special character.</span></label>
 <label class="field password-field">Confirm password<div class="password-wrap"><input id="confirmPassword" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
 <label class="consent-row"><input type="checkbox" name="termsAccepted" required><span>I confirm that the information provided is accurate and agree to the <a href="#" id="termsLink">Terms & Conditions</a> and <a href="#" id="privacyLink">Privacy Notice</a>.</span></label>
 <label class="consent-row"><input type="checkbox" name="emailOptIn"><span>I agree to receive optional Harborline product updates by email.</span></label>
 </div>
-<button class="primary full" type="submit">Continue to email verification</button><p class="form-footnote">🔒 Your information is protected in transit. Never share your password or verification code.</p>
+<div class="wiz-nav"><button type="button" class="ghost" id="wizBack">Back</button><button type="button" class="primary" id="wizNext">Next →</button><button type="submit" class="primary hidden" id="wizSubmit">Create account</button></div><p class="form-footnote">🔒 Your information is protected in transit. Never share your password or verification code.</p>
 </form>
 <form id="loginOtpForm" class="hidden"><h2>Verify sign-in</h2><p class="hint">Enter the code sent to <strong id="loginOtpEmail"></strong>.</p><label class="field">One-time code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary full">Verify and sign in</button><button type="button" class="text-button" id="resendLoginOtp">Send a new code</button><div id="loginDevCode" class="noticebox hidden"></div></form>
 <form id="signupOtpForm" class="hidden"><h2>Verify your email</h2><p class="hint">Enter the code sent to <strong id="signupOtpEmail"></strong>.</p><label class="field">One-time code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="primary full">Verify email</button><button type="button" class="text-button" id="resendSignupOtp">Send a new code</button><div id="signupDevCode" class="noticebox hidden"></div></form>
@@ -242,7 +294,7 @@ $('#registerForm').onsubmit=async event=>{event.preventDefault();const data=new 
 $('#signupOtpForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/api/verify',{method:'POST',body:JSON.stringify({email:state.pendingEmail,code:new FormData(event.currentTarget).get('code')})});state.csrf=result.csrf;await openDashboard(result.user)}catch(error){authMessage(error.message,true)}};
 $('#resendSignupOtp').onclick=async()=>{try{const result=await api('/api/resend-otp',{method:'POST',body:JSON.stringify({email:state.pendingEmail})});showDevCode('#signupDevCode',result.devOtp);authMessage(result.message)}catch(error){authMessage(error.message,true)}};
 $('#loginForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/api/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))});if(result.requiresOtp){state.pendingEmail=result.email;$('#loginOtpEmail').textContent=result.email;authMode('loginOtp');showDevCode('#loginDevCode',result.devOtp);authMessage(result.message);return}await openDashboard(result.user)}catch(error){authMessage(error.message,true)}};
-$('#loginOtpForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/api/login/verify',{method:'POST',body:JSON.stringify({email:state.pendingEmail,code:new FormData(event.currentTarget).get('code')})});state.csrf=result.csrf;await openDashboard(result.user)}catch(error){authMessage(error.message,true)}};
+$('#loginOtpForm').onsubmit=async event=>{event.preventDefault();try{const result=await api('/api/login/verify',{method:'POST',body:JSON.stringify({email:state.pendingEmail,code:new FormData(event.currentTarget).get('code')})});state.csrf=result.csrf;await openDashboard(result.user)}catch(error){try{await getCsrf();const me=await api('/api/me');if(me&&me.user){await openDashboard(me.user);return}}catch{}authMessage(error.message,true)}};
 $('#resendLoginOtp').onclick=async()=>{try{const result=await api('/api/login/resend-otp',{method:'POST',body:JSON.stringify({email:state.pendingEmail})});showDevCode('#loginDevCode',result.devOtp);authMessage(result.message)}catch(error){authMessage(error.message,true)}};
 $('#forgotLink').onclick=()=>authMode('resetRequest');$('#backToLogin').onclick=()=>authMode('login');
 $('#resetRequestForm').onsubmit=async event=>{event.preventDefault();const email=String(new FormData(event.currentTarget).get('email')).trim().toLowerCase();state.pendingEmail=email;try{const result=await api('/api/password/forgot',{method:'POST',body:JSON.stringify({email})});showDevCode('#resetDevCode',result.devOtp);authMessage(result.message);$('#resetPasswordForm').classList.remove('hidden')}catch(error){authMessage(error.message,true)}};
@@ -478,6 +530,66 @@ async function loadAdminIntl(){const r=await api('/api/admin/international');con
 $('#refreshIntlAdmin').onclick=()=>loadAdminIntl().catch(e=>toast(e.message));
 $('#intlAdminList').onclick=async event=>{const b=event.target.closest('[data-intl-decide]');if(!b)return;const reason=askAuditReason();if(!reason)return toast('A reason of at least 5 characters is required.');try{const r=await api('/api/admin/international/'+b.dataset.id+'/decision',{method:'POST',body:JSON.stringify({decision:b.dataset.intlDecide,reason})});toast(r.message);await loadAdminIntl()}catch(error){toast(error.message)}};
 const _showAdminPage2=showAdminPage;showAdminPage=function(name){_showAdminPage2(name);if(name==='international')loadAdminIntl().catch(e=>toast(e.message))};
+
+// --- sign-in forms: no double taps, and an honest message while the server wakes up ---
+(function(){let posts=0,slow=null;const _api=api;
+ function unlockAuth(){clearTimeout(slow);$$('#authView form[data-busy]').forEach(f=>{delete f.dataset.busy;f.querySelectorAll('button[data-label]').forEach(b=>{b.disabled=false;b.textContent=b.dataset.label;delete b.dataset.label})})}
+ api=async function(...a){const post=a[1]&&a[1].method&&String(a[1].method).toUpperCase()!=='GET';if(post)posts++;try{return await _api(...a)}finally{if(post){posts--;if(!posts)unlockAuth()}}};
+ document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('#authView form');if(!f)return;if(f.dataset.busy){e.preventDefault();e.stopImmediatePropagation();return}f.dataset.busy='1';const b=f.querySelector('button:not([type=button])');if(b){b.dataset.label=b.textContent;b.textContent='Please wait…';b.disabled=true}clearTimeout(slow);slow=setTimeout(()=>{if(posts)authMessage('Waking up the secure server. This can take up to a minute. Please wait and do not tap again.')},6000);setTimeout(()=>{if(!posts)unlockAuth()},700)},true);
+})();
+
+
+// ===== onboarding slides + sign-up steps =====
+(function(){
+const seenKey='hl_onboarding_seen';
+function seen(){try{return localStorage.getItem(seenKey)==='1'}catch(e){return false}}
+function markSeen(){try{localStorage.setItem(seenKey,'1')}catch(e){}}
+let slide=0;const total=4,sl=$$('#onbTrack .onb-slide');
+function drawSlide(){sl.forEach((el,i)=>el.classList.toggle('hidden',i!==slide));$$('#onbDots i').forEach((d,i)=>d.classList.toggle('on',i===slide));$('#onbBack').disabled=slide===0;const last=slide===total-1;$('#onbNext').textContent=last?'Create account':'Next';$('#onbSignin').classList.toggle('hidden',!last);$('#onbSkip').classList.toggle('hidden',last)}
+function finishOnb(mode){markSeen();showAuthDirect();authMode(mode)}
+$('#onbNext').onclick=()=>{if(slide<total-1){slide++;drawSlide()}else finishOnb('register')};
+$('#onbBack').onclick=()=>{if(slide>0){slide--;drawSlide()}};
+$('#onbSkip').onclick=()=>finishOnb('login');
+$('#onbSignin').onclick=()=>finishOnb('login');
+let sx=null;const card=$('.onb-card');
+card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+card.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)<50)return;if(dx<0&&slide<total-1){slide++;drawSlide()}else if(dx>0&&slide>0){slide--;drawSlide()}},{passive:true});
+let bypass=false;
+function showAuthDirect(){bypass=true;try{showView('authView')}finally{bypass=false}}
+const _showView=showView;
+showView=function(view){if(view==='authView'&&!bypass&&!seen()){_showView('authView');$('#authView').classList.add('hidden');$('#onboardingView').classList.remove('hidden');slide=0;drawSlide();return}$('#onboardingView').classList.add('hidden');_showView(view)};
+// make sure the onboarding screen is hidden whenever another view shows
+drawSlide();
+
+// ---- sign-up wizard
+const form=$('#registerForm'),steps=$$('#registerForm .wiz-step');
+const titles=['Name and contact','About you','Address','Employment and account use','Secure your account'];
+let step=0;
+steps.forEach((el,i)=>{const n=el.querySelector('.step-number');if(n)n.textContent=i+1});
+function clearErr(box){box.classList.remove('bad');const e=box.querySelector('.fielderr');if(e)e.remove()}
+function setErr(input,msg){const box=input.closest('.field')||input.closest('.consent-row');if(!box)return;clearErr(box);box.classList.add('bad');const e=document.createElement('span');e.className='fielderr';e.textContent=msg;box.appendChild(e)}
+form.addEventListener('input',e=>{const box=e.target.closest('.field,.consent-row');if(box)clearErr(box)});
+function msgFor(input){if(input.type==='checkbox')return 'Please tick this box to continue.';if(input.validity.valueMissing)return 'This field is required.';if(input.type==='email')return 'Enter a valid email address.';if(input.name==='password')return 'Use 12+ characters with upper, lower, number and symbol.';if(input.validity.tooShort)return 'Too short.';return 'Check this value.'}
+function validateStep(i){const el=steps[i];let first=null;el.querySelectorAll('input,select,textarea').forEach(inp=>{const box=inp.closest('.field,.consent-row');if(box)clearErr(box);let ok=inp.checkValidity();if(inp.name==='dateOfBirth'&&ok&&inp.value){const age=(Date.now()-new Date(inp.value).getTime())/31557600000;if(age<18||age>120){ok=false;setErr(inp,age<18?'You must be 18 or older.':'Enter a valid date.');if(!first)first=inp;return}}if(inp.name==='confirmPassword'&&ok&&inp.value!==form.password.value){ok=false;setErr(inp,'Passwords do not match.');if(!first)first=inp;return}if(!ok){setErr(inp,msgFor(inp));if(!first)first=inp}});if(first){try{first.focus({preventScroll:false})}catch(e){}}return !first}
+function reviewHtml(){const g=n=>String(form[n]&&form[n].value||'').trim();const rows=[['Name',g('firstName')+' '+g('lastName')],['Email',g('email')],['Mobile',g('phone')],['Address',[g('streetAddress'),g('city'),g('addressCountry')].filter(Boolean).join(', ')]];return rows.map(r=>'<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>').join('')}
+function draw(){steps.forEach((el,i)=>el.classList.toggle('hidden',i!==step));const last=step===steps.length-1;$('#wizFill').style.width=((step+1)/steps.length*100)+'%';$('#wizCount').textContent='Step '+(step+1)+' of '+steps.length;$('#wizTitle').textContent=titles[step];$('#wizBack').classList.toggle('hidden',step===0);$('#wizNext').classList.toggle('hidden',last);$('#wizSubmit').classList.toggle('hidden',!last);if(last)$('#wizReview').innerHTML=reviewHtml();try{form.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
+// password rules + review box in last step
+const pwBox=$('#registerPassword').closest('.field');
+const rules=document.createElement('ul');rules.className='pw-rules';rules.innerHTML='<li data-r="len">12+ characters</li><li data-r="up">Uppercase letter</li><li data-r="lo">Lowercase letter</li><li data-r="num">A number</li><li data-r="sym">A symbol</li>';pwBox.appendChild(rules);
+$('#registerPassword').addEventListener('input',e=>{const v=e.target.value,t={len:v.length>=12,up:/[A-Z]/.test(v),lo:/[a-z]/.test(v),num:/[0-9]/.test(v),sym:/[^A-Za-z0-9]/.test(v)};rules.querySelectorAll('li').forEach(li=>li.classList.toggle('ok',!!t[li.dataset.r]))});
+const rv=document.createElement('div');rv.id='wizReview';rv.className='wiz-review';steps[steps.length-1].insertBefore(rv,steps[steps.length-1].querySelector('.consent-row'));
+function go(delta){if(delta>0&&!validateStep(step))return;step=Math.max(0,Math.min(steps.length-1,step+delta));draw()}
+$('#wizNext').onclick=()=>go(1);$('#wizBack').onclick=()=>go(-1);
+const _submit=form.onsubmit;
+form.onsubmit=function(e){if(step<steps.length-1){e.preventDefault();go(1);return}for(let i=0;i<steps.length;i++){if(!validateStep(i)){e.preventDefault();step=i;draw();validateStep(i);return}}return _submit.call(form,e)};
+window.wizReset=()=>{step=0;draw()};
+const _authMode=authMode;
+authMode=function(mode){_authMode(mode);$('#authView').classList.toggle('on-register',mode==='register');if(mode==='register')draw()};
+// jump to step 1 when the server says the email is taken
+const _am=authMessage;
+authMessage=function(m,err){_am(m,err);if(err&&/email/i.test(String(m))&&/already/i.test(String(m))&&!form.classList.contains('hidden')){step=0;draw()}};
+draw();
+})();
 
 // Theme preference: system by default, explicit user choice is persisted.
 (function initTheme(){
