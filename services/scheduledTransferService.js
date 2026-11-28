@@ -38,7 +38,8 @@ async function processDueTransfers() {
           { $match: { accountId: { $in: accountIds }, kind: 'transfer_out', createdAt: { $gte: dayStart } } },
           { $group: { _id: null, total: { $sum: '$amountCents' } } }
         ]).session(dbSession);
-        const limit = owner.dailyTransferLimitCents || 100000;
+        const limit = owner.dailyTransferLimitCents || require('../utils/finance').DEFAULT_DAILY_LIMIT_CENTS;
+        if (owner.perTransferLimitCents > 0 && job.amountCents > owner.perTransferLimitCents) throw new Error('The scheduled transfer exceeds the per-transaction limit.');
         if ((totals[0]?.total || 0) + job.amountCents > limit) throw new Error('The scheduled transfer exceeds the daily transfer limit.');
         from.balanceCents -= job.amountCents; to.balanceCents += job.amountCents;
         await from.save({ session: dbSession }); await to.save({ session: dbSession });

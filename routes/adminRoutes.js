@@ -29,6 +29,7 @@ router.patch('/users/:id/review-threshold', requirePermission('owner', 'operatio
 router.post('/email', requirePermission('owner', 'operations'), requireAuditReason, adminController.emailCustomers);
 router.get('/email-status', requirePermission('owner', 'operations'), adminController.emailStatus);
 router.get('/email-history', adminController.emailHistory);
+router.get('/audit/export', adminController.exportAudit);
 router.get('/audit', adminController.auditHistory);
 router.get('/maintenance', maintenanceController.getAdminNotice);
 router.post('/maintenance', requirePermission('owner', 'operations'), requireAuditReason, maintenanceController.scheduleNotice);

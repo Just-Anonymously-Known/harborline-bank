@@ -289,7 +289,38 @@ body.hide-bal .kpi-card strong:hover{filter:none}
 .install-chip.hidden,#installSec.hidden{display:none!important}
 .offline-bar{position:fixed;left:0;right:0;top:0;z-index:40;background:#b43d3d;color:#fff;text-align:center;font-weight:600;font-size:13.5px;padding:7px 10px}
 .offline-bar.hidden{display:none}
-</style></head><body>
+</style><style id="adminV8css">
+.mi-hint{display:block;font-size:12px;color:var(--muted);margin-top:4px;font-weight:500}
+.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 14px}
+.adm-stat{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2,#fbfdff)}
+.adm-stat b{display:block;font-size:22px;letter-spacing:-.5px}.adm-stat span{font-size:12px;color:var(--muted)}
+.adm-filter{display:grid;grid-template-columns:2fr 1.3fr 1fr 1fr auto;gap:8px;margin:0 0 14px;align-items:end}
+.adm-filter label{font-size:11px;color:var(--muted);display:grid;gap:4px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+@media(max-width:760px){.adm-filter{grid-template-columns:1fr 1fr}.adm-filter .wide{grid-column:1/-1}}
+.tl{position:relative;margin:0;padding:0 0 0 22px;list-style:none}
+.tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 16px}
+.tl-dot{position:absolute;left:-22px;top:2px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;color:#fff;background:var(--blue);box-shadow:0 0 0 4px var(--surface,#fff)}
+.tl-dot.money{background:var(--green)}.tl-dot.limit{background:#8a5cf6}.tl-dot.risk{background:var(--red)}.tl-dot.admin{background:var(--navy)}.tl-dot.mail{background:#e08a1e}
+.tl-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2,#fbfdff)}
+.tl-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.tl-top strong{font-size:14px}.tl-time{font-size:12px;color:var(--muted)}
+.tl-sub{font-size:13px;color:var(--muted);margin-top:3px;word-break:break-word}
+.tl-reason{margin-top:8px;font-size:13px;border-left:3px solid var(--blue);padding:2px 0 2px 10px}
+.tl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tl-chip{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--surface,#fff)}
+.tl-chip b{font-weight:700}
+.tl-day{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:700;margin:6px 0 10px -22px;padding-left:22px}
+.dir-row{display:grid;grid-template-columns:1.6fr 1fr 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.dir-row:last-child{border-bottom:0}.dir-row small{display:block;color:var(--muted)}
+.dir-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:700px){.dir-row{grid-template-columns:1fr auto}.dir-row .dir-mid{grid-column:1/-1;order:3}}
+.lim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.lim-grid{grid-template-columns:1fr}}
+.lim-quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.lim-quick button{font-size:12px;padding:6px 10px}
+.lim-now{font-size:13px;color:var(--muted);margin:0 0 12px}
+</style>
+</head><body>
 <header class="top"><button id="menuToggle" class="menu-toggle hidden" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="logo"><span class="mark">✳</span> harborline</div><div class="top-right"><button class="bell" id="notificationToggle" aria-label="Notifications">♧<span id="notificationBadge" class="badge hidden"></span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">☾</button><label class="lang-pick notranslate" translate="no"><span class="sr">Language</span><select id="langSelect" aria-label="Language"></select></label><span id="topUser" class="notranslate">Sign in</span><button id="globalRefresh" class="secondary small hidden" type="button" aria-label="Refresh balances and activity" title="Refresh balances and activity">↻ Refresh</button><button id="globalLogout" class="secondary small hidden">Sign out</button></div><div id="notificationPanel" class="notifications hidden"><div class="card-head"><h2>Notifications</h2><button class="text-button" id="closeNotifications">Close</button></div><div id="notificationList" class="notice-list"></div></div></header>
 <div id="maintenanceBanner" class="noticebox hidden" style="max-width:1152px;margin:12px auto 0"></div>
 <div id="sideBackdrop" class="side-backdrop"></div><div id="google_translate_element" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden" aria-hidden="true"></div><div id="langBanner" class="lang-banner hidden"><span id="langBannerText"></span><button class="primary small" id="langBannerYes">Translate</button><button class="secondary small" id="langBannerNo">No thanks</button></div>
@@ -396,7 +427,7 @@ body.hide-bal .kpi-card strong:hover{filter:none}
 <section class="card"><div class="card-head"><h2>Fingerprint / Face ID</h2><span class="sec-pill" id="bioPill">…</span></div><p class="hint">Approve transfers with your phone or computer’s fingerprint, face or screen lock instead of typing the PIN.</p><div id="bioList"></div><button class="primary" id="bioBtn">Turn on for this device</button><p class="hint hidden" id="bioNo">This browser or device does not support biometric approval.</p></section>
 <section class="card"><div class="card-head"><h2>Authenticator app</h2><span class="sec-pill" id="totpPill">…</span></div><p class="hint">Two-step sign-in with an app such as Google Authenticator, Microsoft Authenticator or Authy. When it is on, you sign in with your password and a 6-digit app code.</p><button class="primary" id="totpBtn">Set up authenticator</button></section>
 <section class="card"><h2>Privacy &amp; session</h2><button type="button" class="secondary hidden" id="installSec" style="margin-top:8px">⬇ Install Harborline app</button><label class="hint" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="hideBalToggle">Hide balances on screen</label><p class="hint">For your safety you are signed out automatically after 10 minutes of inactivity.</p></section>
-<section class="card"><div class="card-head"><h2>Signed-in devices</h2><button class="secondary small" id="refreshSessions">Refresh</button></div><div id="sessionsList"></div></section><section class="card"><h2>Transfer controls</h2><p class="hint">Your current daily transfer limit is $<span id="securityLimit"></span>. Contact an administrator to change it.</p><form id="preferencesForm"><label class="hint" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="transactionAlerts">Email me when money is credited or debited</label><label class="hint" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="emailOptIn">Receive optional Harborline emails</label><button class="secondary">Save email preferences</button></form></section></div><aside class="card"><h2>Account security</h2><p class="hint">Email verification is required for registration, sign-in, and password recovery.</p><button class="secondary" id="securityReset">Change password</button></aside></div></section>
+<section class="card"><div class="card-head"><h2>Signed-in devices</h2><button class="secondary small" id="refreshSessions">Refresh</button></div><div id="sessionsList"></div></section><section class="card"><h2>Transfer controls</h2><p class="hint">Your current transfer limit is $<span id="securityLimit"></span>. Contact an administrator to change it.</p><form id="preferencesForm"><label class="hint" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="transactionAlerts">Email me when money is credited or debited</label><label class="hint" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="emailOptIn">Receive optional Harborline emails</label><button class="secondary">Save email preferences</button></form></section></div><aside class="card"><h2>Account security</h2><p class="hint">Email verification is required for registration, sign-in, and password recovery.</p><button class="secondary" id="securityReset">Change password</button></aside></div></section>
 </section>
 
 <section id="adminView" class="hidden app-shell"><div class="pagehead"><div><div class="eyebrow">Administrator console</div><h1>Account management</h1></div><button id="adminLogout" class="secondary logout">Sign out</button></div><nav class="nav side" id="adminNav" aria-label="Admin menu"><button class="active" data-admin-page="accounts"><i>▣</i>Customers & accounts</button><button data-admin-page="reviews"><i>✓</i>Transfer reviews</button><button data-admin-page="operations"><i>＋</i>Funding & products</button><button data-admin-page="international"><i>⊕</i>International transfers</button><button data-admin-page="support"><i>✉</i>Support inbox</button><button data-admin-page="mail"><i>@</i>Customer email</button><button data-admin-page="audit"><i>≡</i>Audit history</button><button data-admin-page="admins"><i>⚿</i>Administrator access</button></nav>
@@ -440,7 +471,7 @@ $('#resetRequestForm').onsubmit=async event=>{event.preventDefault();const email
 $('#resetPasswordForm').onsubmit=async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));data.email=state.pendingEmail;try{const result=await api('/api/password/reset',{method:'POST',body:JSON.stringify(data)});toast(result.message);authMode('login')}catch(error){authMessage(error.message,true)}};
 
 async function openDashboard(user){$('#welcomeName').textContent=(user.name||'there').split(' ')[0];state.user=user;$('#topUser').textContent=user.email;$('#globalLogout').classList.remove('hidden');if(user.role==='admin'){const adminTab=$('[data-admin-page="admins"]');if(adminTab)adminTab.classList.toggle('hidden',user.adminRole!=='owner');showView('adminView');await loadAdminAccounts()}else{showView('customerView');$('#customerName').textContent=user.name;await refreshCustomer();const linked=/^#receipt=([a-f0-9]{24})$/i.exec(location.hash);if(linked){history.replaceState(null,'',location.pathname+location.search);toast('Opening your receipt…');downloadReceipt(linked[1])}}}
-async function refreshCustomer(){const [me,accountData,cardData,goalData,sessionData,notificationData,scheduledData,reviewData]=await Promise.all([api('/api/me'),api('/api/accounts'),api('/api/cards'),api('/api/goals'),api('/api/sessions'),api('/api/notifications'),api('/api/scheduled-transfers'),api('/api/transfer-reviews')]);state.data=me;state.user=me.user;state.accounts=accountData.accounts;$('#statementAccount').innerHTML=state.accounts.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.nickname||item.accountType)+' · '+esc(item.accountNumber)+'</option>').join('');state.cards=cardData.cards;state.goals=goalData.goals;state.sessions=sessionData.sessions;state.notifications=notificationData.notifications;state.transactions=me.transactions||[];state.transactionsHasMore=Boolean(me.transactionsHasMore);$('#customerName').textContent=me.user.name;$('#dailyLimit').textContent=me.dailyTransferLimit||'1,000.00';$('#securityLimit').textContent=me.dailyTransferLimit||'1,000.00';$('#preferencesForm [name=emailOptIn]').checked=me.user.emailOptIn;$('#preferencesForm [name=transactionAlerts]').checked=me.user.transactionAlerts!==false;renderAccounts();renderActivity();$('#loadMoreActivity').classList.toggle('hidden',!state.transactionsHasMore);renderCategories();renderCards();renderGoals();renderSessions();renderNotifications();renderMonthlyStats();renderScheduledTransfers(scheduledData.transfers);renderCustomerTransferReviews(reviewData.reviews);}
+async function refreshCustomer(){const [me,accountData,cardData,goalData,sessionData,notificationData,scheduledData,reviewData]=await Promise.all([api('/api/me'),api('/api/accounts'),api('/api/cards'),api('/api/goals'),api('/api/sessions'),api('/api/notifications'),api('/api/scheduled-transfers'),api('/api/transfer-reviews')]);state.data=me;state.user=me.user;state.accounts=accountData.accounts;$('#statementAccount').innerHTML=state.accounts.map(item=>'<option value="'+esc(item.id)+'">'+esc(item.nickname||item.accountType)+' · '+esc(item.accountNumber)+'</option>').join('');state.cards=cardData.cards;state.goals=goalData.goals;state.sessions=sessionData.sessions;state.notifications=notificationData.notifications;state.transactions=me.transactions||[];state.transactionsHasMore=Boolean(me.transactionsHasMore);$('#customerName').textContent=me.user.name;$('#dailyLimit').textContent=me.dailyTransferLimit||'1,000.00';$('#securityLimit').textContent=fm(me.dailyTransferLimit||'1000')+(me.perTransferLimit?' per day and $'+fm(me.perTransferLimit)+' per transaction':' per day');$('#preferencesForm [name=emailOptIn]').checked=me.user.emailOptIn;$('#preferencesForm [name=transactionAlerts]').checked=me.user.transactionAlerts!==false;renderAccounts();renderActivity();$('#loadMoreActivity').classList.toggle('hidden',!state.transactionsHasMore);renderCategories();renderCards();renderGoals();renderSessions();renderNotifications();renderMonthlyStats();renderScheduledTransfers(scheduledData.transfers);renderCustomerTransferReviews(reviewData.reviews);}
 function accountTile(account){return `<article class="account-tile"><div class="account-top"><span>${esc(account.accountType)} ·· ${esc(account.accountNumber.slice(-4))}</span><span class="pill ${account.status==='frozen'?'frozen':''}">${esc(account.status)}</span></div><h3>${esc(account.nickname||account.accountType)}</h3><div class="account-balance">$${fm(account.balance)}</div><div class="muted">Account · ${esc(account.accountNumber)} <button class="text-button" data-copy="${esc(account.accountNumber)}">Copy</button></div></article>`}
 function renderAccounts(){const tiles=state.accounts.map(accountTile).join('')||'<div class="empty">No accounts available.</div>';$('#overviewAccounts').innerHTML=tiles;$('#accountsList').innerHTML=state.accounts.map(account=>`<div class="account-line"><div><strong>${esc(account.nickname||account.accountType)}</strong><div class="muted">${esc(account.accountType)} · ${esc(account.accountNumber)} · ${esc(account.status)}</div></div><div style="text-align:right"><strong>$${fm(account.balance)}</strong><br><button class="text-button" data-rename-account="${esc(account.id)}">Rename</button></div></div>`).join('')||'<div class="empty">No accounts available.</div>';const active=state.accounts.filter(account=>account.status==='active');const options=active.map(account=>`<option value="${esc(account.id)}">${esc(account.nickname||account.accountType)} ·· ${esc(account.accountNumber.slice(-4))} — $${fm(account.balance)}</option>`).join('');$('#transferSource').innerHTML=options;$('#ownTransferFrom').innerHTML=options;$('#ownTransferTo').innerHTML=options}
 function renderActivity(){const search=$('#activitySearch').value.toLowerCase(),type=$('#activityFilter').value,category=$('#categoryFilter').value,from=$('#activityFrom').value,to=$('#activityTo').value;const rows=state.transactions.filter(item=>{const positive=['funding','transfer_in','goal_withdrawal','international_refund'].includes(item.kind);const matchType=type==='all'||(type==='income'&&positive)||(type==='spending'&&!positive);const text=`${item.description} ${item.counterparty_name||''} ${item.category||''} ${item.kind}`.toLowerCase();const day=new Date(item.createdAt).toISOString().slice(0,10);return matchType&&(category==='all'||item.category===category)&&text.includes(search)&&(!from||day>=from)&&(!to||day<=to)});$('#activityRows').innerHTML=rows.map(item=>{const positive=['funding','transfer_in','goal_withdrawal','international_refund'].includes(item.kind);const label=item.kind==='funding'?'Funds added':item.kind==='transfer_in'?`Received from ${item.counterparty_name||'customer'}`:item.kind==='transfer_out'?`Sent to ${item.counterparty_name||'customer'}`:item.kind==='card_purchase'?`Card purchase · ${item.description}`:item.kind==='card_payment'?'Credit card payment':item.kind==='goal_contribution'?item.description:item.kind==='goal_withdrawal'?item.description:item.description;return `<div class="row"><span class="txicon">${positive?'↙':item.kind==='card_purchase'?'▭':'↗'}</span><div><strong>${esc(label)}</strong><small>${esc(item.description)} · ${esc(item.category||'Transfer')}</small></div><div class="date">${new Date(item.createdAt).toLocaleDateString()}</div><div class="amount ${positive?'positive':''}">${positive?'+':'−'}$${fm(item.amount)}</div><button class="receipt" data-receipt="${esc(item._id)}">Receipt</button></div>`}).join('')||'<div class="empty">No matching activity.</div>'}
@@ -946,5 +977,153 @@ const bar=$('#offlineBar');const sync=()=>bar.classList.toggle('hidden',navigato
    try{localStorage.setItem('harborline-theme',preference)}catch{}
    apply();
  });
+})();
+
+/* ---------- Admin v8: comma inputs, limits, directory, audit timeline ---------- */
+(function(){
+  const MAXM=10000000;
+  const plain=v=>String(v==null?'':v).replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');
+  const fmtLive=v=>{let t=plain(v);if(!t)return '';let [i,d]=t.split('.');i=(i||'0').replace(/^0+(?=\d)/,'');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return d!==undefined?i+'.'+d.slice(0,2):i};
+  function moneyInput(el){
+    if(!el||el.dataset.mi)return;el.dataset.mi='1';
+    el.type='text';el.setAttribute('inputmode','decimal');el.setAttribute('autocomplete','off');el.removeAttribute('step');el.removeAttribute('min');el.removeAttribute('pattern');
+    el.addEventListener('input',()=>{const start=el.selectionStart,before=el.value.length;el.value=fmtLive(el.value);const diff=el.value.length-before;try{el.setSelectionRange(Math.max(0,start+diff),Math.max(0,start+diff))}catch{}});
+  }
+  const num=v=>{const n=Number(plain(v));return Number.isFinite(n)?n:0};
+  window.__adminMoney={plain,fmtLive,moneyInput};
+  moneyInput($('#fundForm [name=amount]'));
+  const fundAmt=$('#fundForm [name=amount]');if(fundAmt){fundAmt.placeholder='0.00';fundAmt.insertAdjacentHTML('afterend','<span class="mi-hint">Up to $10,000,000 per funding.</span>')}
+
+  function askReasonModal(title,intro,confirmLabel,bodyHtml){
+    return new Promise(resolve=>{
+      openModal(title,`<p class="hint">${intro}</p>${bodyHtml||''}<label class="field">Reason (saved to audit history)<input id="amReason" maxlength="240" placeholder="e.g. Approved by compliance ticket #123"></label><div class="quick"><button class="secondary" id="amCancel">Cancel</button><button class="primary" id="amOk">${confirmLabel}</button></div><div class="error" id="amErr" style="margin-top:8px"></div>`);
+      let done=false;const fin=v=>{if(done)return;done=true;resolve(v)};
+      $('#amCancel').onclick=()=>{closeModal();fin(null)};
+      $('#amOk').onclick=()=>{const reason=$('#amReason').value.trim();if(reason.length<5){$('#amErr').textContent='Enter a reason of at least 5 characters.';return}fin({reason})};
+      const bg=$('#modalBg');const obs=new MutationObserver(()=>{if(bg.classList.contains('hidden')){obs.disconnect();fin(null)}});obs.observe(bg,{attributes:true,attributeFilter:['class']});
+    });
+  }
+
+  /* ---- Funding: confirm modal with commas + reason ---- */
+  $('#fundForm').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
+    const amount=num(data.amount);
+    if(!amount||amount<=0)return toast('Enter an amount.');
+    if(amount>MAXM)return toast('Maximum funding is $10,000,000.');
+    if(!data.email&&!data.accountNumber)return toast('Enter a customer email or account number.');
+    const who=data.email||('account '+data.accountNumber);
+    const r=await askReasonModal('Confirm funding','Review before adding funds.',`Add $${fm(amount)}`,`<div class="account-line"><span>Customer</span><strong>${esc(who)}</strong></div><div class="account-line"><span>Amount</span><strong>$${fm(amount)}</strong></div>`);
+    if(!r)return;
+    try{
+      const result=await api('/api/admin/fund',{method:'POST',body:JSON.stringify({...data,amount:String(amount),reason:r.reason})});
+      closeModal();toast(result.message);form.reset();loadDirectory(true).catch(()=>{});loadAdminAccounts().catch(()=>{});
+    }catch(error){$('#amErr')&&($('#amErr').textContent=error.message);toast(error.message)}
+  };
+  const createForm=$('#adminCreateAccount');
+  createForm.onsubmit=async event=>{
+    event.preventDefault();const form=event.currentTarget;const data=Object.fromEntries(new FormData(form));
+    const r=await askReasonModal('Create product','Create a new account for this customer.','Create account',`<div class="account-line"><span>Customer</span><strong>${esc(data.email)}</strong></div><div class="account-line"><span>Product</span><strong>${esc(data.accountType)}</strong></div>`);
+    if(!r)return;
+    try{const result=await api('/api/admin/accounts/create',{method:'POST',body:JSON.stringify({...data,reason:r.reason})});closeModal();toast(`${result.message} Account number: ${result.accountNumber}`);form.reset();loadDirectory(true).catch(()=>{});loadAdminAccounts().catch(()=>{})}catch(error){$('#amErr')&&($('#amErr').textContent=error.message);toast(error.message)}
+  };
+
+  /* ---- Limits modal (daily + per-transaction) and review rule ---- */
+  function accountOf(userId){return (state.adminAccounts||[]).find(a=>a.id===userId)||(state.dirAccounts||[]).find(a=>a.id===userId)}
+  const quick=[1000,10000,50000,100000,1000000,10000000];
+  async function openLimits(userId){
+    const a=accountOf(userId)||{};
+    const daily=a.daily_limit||'50000.00',per=a.per_transfer_limit||'';
+    openModal('Transfer limits',`<p class="lim-now"><strong>${esc(a.name||'Customer')}</strong> · ${esc(a.email||'')}<br>Current: daily $${fm(daily)} · per transaction ${per?'$'+fm(per):'no separate limit'}</p>
+    <div class="lim-grid"><label class="field">Daily limit (USD)<input id="limDaily" value="${esc(fmtLive(daily))}" inputmode="decimal"></label><label class="field">Per-transaction limit (USD)<input id="limPer" value="${esc(fmtLive(per))}" placeholder="No separate limit" inputmode="decimal"></label></div>
+    <div class="lim-quick">${quick.map(v=>`<button type="button" class="secondary small" data-q="${v}">$${v.toLocaleString('en-US')}</button>`).join('')}<button type="button" class="secondary small" data-q="clear">No per-txn limit</button></div>
+    <span class="mi-hint" style="margin:-4px 0 10px">Both go up to $10,000,000. Tap a preset to set the daily limit. The per-transaction limit cannot exceed the daily limit.</span>
+    <label class="field">Reason (saved to audit history)<input id="limReason" maxlength="240" placeholder="e.g. Business customer, verified"></label>
+    <div class="quick"><button class="secondary" id="limCancel">Cancel</button><button class="primary" id="limSave">Save limits</button></div><div class="error" id="limErr" style="margin-top:8px"></div>`);
+    moneyInput($('#limDaily'));moneyInput($('#limPer'));
+    $('#modalContent').onclick=e=>{const q=e.target.closest('[data-q]');if(!q)return;if(q.dataset.q==='clear')$('#limPer').value='';else $('#limDaily').value=fmtLive(q.dataset.q)};
+    $('#limCancel').onclick=closeModal;
+    $('#limSave').onclick=async()=>{
+      const d=num($('#limDaily').value),p=num($('#limPer').value),reason=$('#limReason').value.trim();
+      const err=m=>{$('#limErr').textContent=m};
+      if(!d||d<1||d>MAXM)return err('Daily limit must be between $1 and $10,000,000.');
+      if(p&&(p<1||p>MAXM))return err('Per-transaction limit must be between $1 and $10,000,000.');
+      if(p&&p>d)return err('Per-transaction limit cannot be higher than the daily limit.');
+      if(reason.length<5)return err('Enter a reason of at least 5 characters.');
+      try{const result=await api('/api/admin/users/'+userId+'/transfer-limit',{method:'PATCH',body:JSON.stringify({dailyLimit:String(d),perTransferLimit:p?String(p):'',reason})});closeModal();toast(result.message);loadAdminAccounts(state.adminPage||1).catch(()=>{});loadDirectory(true).catch(()=>{})}catch(e2){err(e2.message)}
+    };
+  }
+  async function openReview(userId){
+    const a=accountOf(userId)||{};const cur=a.review_threshold||'0.00';
+    openModal('Review rule',`<p class="lim-now"><strong>${esc(a.name||'Customer')}</strong> · transfers at or above this amount wait for administrator approval. Enter 0 to switch it off.</p><label class="field">Review threshold (USD)<input id="rvAmt" value="${esc(fmtLive(cur))}" inputmode="decimal"></label><label class="field">Reason (saved to audit history)<input id="rvReason" maxlength="240"></label><div class="quick"><button class="secondary" id="rvCancel">Cancel</button><button class="primary" id="rvSave">Save rule</button></div><div class="error" id="rvErr" style="margin-top:8px"></div>`);
+    moneyInput($('#rvAmt'));$('#rvCancel').onclick=closeModal;
+    $('#rvSave').onclick=async()=>{const n=num($('#rvAmt').value),reason=$('#rvReason').value.trim();if(n>MAXM)return $('#rvErr').textContent='Maximum is $10,000,000.';if(reason.length<5)return $('#rvErr').textContent='Enter a reason of at least 5 characters.';try{const result=await api('/api/admin/users/'+userId+'/review-threshold',{method:'PATCH',body:JSON.stringify({amount:String(n),reason})});closeModal();toast(result.message);loadAdminAccounts(state.adminPage||1).catch(()=>{})}catch(e){$('#rvErr').textContent=e.message}};
+  }
+  const tbl=$('#adminAccounts').parentElement;
+  tbl.addEventListener('click',e=>{const l=e.target.closest('[data-set-limit]'),r=e.target.closest('[data-set-review]');if(!l&&!r)return;e.stopImmediatePropagation();e.stopPropagation();e.preventDefault();l?openLimits(l.dataset.setLimit):openReview(r.dataset.setReview)},true);
+  const _laa=loadAdminAccounts;
+  loadAdminAccounts=async function(page){const out=await _laa.apply(this,arguments);try{
+    $$('#adminAccounts [data-set-limit]').forEach(b=>{b.textContent='Limits';const a=accountOf(b.dataset.setLimit);if(a){b.title='Daily $'+fm(a.daily_limit)+(a.per_transfer_limit?' · per txn $'+fm(a.per_transfer_limit):'')}
+      const cell=b.closest('tr')?.children[5];if(cell&&a&&!cell.querySelector('small'))cell.insertAdjacentHTML('beforeend','<small class="muted" style="display:block">Limit $'+fm(a.daily_limit)+'/day</small>')});
+  }catch{}return out};
+
+  /* ---- Directory of all accounts on Funding & products ---- */
+  state.dirAccounts=[];let dirPage=1,dirPages=1,dirTotal=0;
+  const ops=$('#admin-page-operations');
+  ops.insertAdjacentHTML('beforeend',`<div class="card" id="dirCard" style="margin-top:16px"><div class="card-head"><div><h2>All customer accounts</h2><span class="muted" id="dirSummary">Loading…</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="dirSearch" placeholder="Search name, email or account no." style="min-width:0;flex:1"><button class="secondary small" id="dirRefresh">↻</button></div></div><div id="dirList"></div><div class="quick"><button class="secondary small" id="dirMore">Load more</button></div></div>`);
+  async function loadDirectory(reset){
+    if(reset){dirPage=1;state.dirAccounts=[]}
+    const q=encodeURIComponent($('#dirSearch').value.trim());
+    const res=await api('/api/admin/accounts?limit=50&page='+dirPage+'&search='+q);
+    dirPages=res.pages;dirTotal=res.total;state.dirAccounts=state.dirAccounts.concat(res.accounts);
+    $('#dirSummary').textContent=dirTotal+' customer'+(dirTotal===1?'':'s')+' · showing '+new Set(state.dirAccounts.map(a=>a.id)).size;
+    $('#dirList').innerHTML=state.dirAccounts.map(a=>`<div class="dir-row"><div><strong>${esc(a.name)}</strong><small>${esc(a.email)}${a.verified?'':' · pending verification'}</small></div><div class="dir-mid"><span>${esc(a.account_number||'No account yet')}</span><small>${esc(a.accountType==='none'?'':a.accountType)}${a.nickname&&a.accountType!=='none'?' · '+esc(a.nickname):''} · ${esc(a.status)}</small></div><div><strong>$${fm(a.balance)}</strong><small>Joined ${a.created_at?new Date(a.created_at).toLocaleDateString():''}</small></div><div class="dir-actions">${a.account_number?`<button class="secondary small" data-dir-fund="${esc(a.account_number)}">Fund</button>`:''}<button class="secondary small" data-dir-product="${esc(a.email)}">Add product</button></div></div>`).join('')||'<div class="empty">No customer accounts found.</div>';
+    $('#dirMore').classList.toggle('hidden',dirPage>=dirPages);
+  }
+  window.loadAdminDirectory=loadDirectory;
+  $('#dirMore').onclick=()=>{dirPage++;loadDirectory(false).catch(e=>toast(e.message))};
+  $('#dirRefresh').onclick=()=>loadDirectory(true).catch(e=>toast(e.message));
+  let dt;$('#dirSearch').oninput=()=>{clearTimeout(dt);dt=setTimeout(()=>loadDirectory(true).catch(e=>toast(e.message)),300)};
+  $('#dirList').onclick=e=>{
+    const f=e.target.closest('[data-dir-fund]'),p=e.target.closest('[data-dir-product]');
+    if(f){const form=$('#fundForm');form.email.value='';form.accountNumber.value=f.dataset.dirFund;form.scrollIntoView({behavior:'smooth',block:'center'});form.amount.focus();toast('Account '+f.dataset.dirFund+' selected for funding.')}
+    if(p){const form=$('#adminCreateAccount');form.email.value=p.dataset.dirProduct;form.scrollIntoView({behavior:'smooth',block:'center'});toast('Pick a product for '+p.dataset.dirProduct+'.')}
+  };
+  const _sap=showAdminPage;
+  showAdminPage=function(name){const r=_sap.apply(this,arguments);if(name==='operations')loadDirectory(true).catch(e=>toast(e.message));if(name==='audit')loadAuditHistory().catch(e=>toast(e.message));return r};
+
+  /* ---- Audit history timeline ---- */
+  const LABELS={set_transfer_limit:['Transfer limits changed','limit','⇅'],set_transfer_review_threshold:['Review rule changed','limit','✓'],approve_transfer_review:['Transfer approved','money','✓'],reject_transfer_review:['Transfer rejected','risk','✕'],create_account:['Account created','admin','＋'],change_account_number:['Account number changed','admin','#'],set_account_status:['Account status changed','risk','⏸'],create_admin:['Administrator created','admin','⚿'],set_admin_role:['Administrator role changed','admin','⚿'],email_customers:['Customer email sent','mail','✉'],schedule_maintenance:['Maintenance scheduled','mail','⚙'],cancel_maintenance:['Maintenance cancelled','mail','⚙'],fund_account:['Account funded','money','$'],funding:['Account funded','money','$']};
+  const labelOf=a=>LABELS[a]||[String(a||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),'admin','•'];
+  const KEYS={dailyLimit:'Daily limit',perTransferLimit:'Per transaction',previousDailyLimit:'Was daily',previousPerTransferLimit:'Was per txn',threshold:'Threshold',amount:'Amount',status:'Status',customer:'Customer',role:'Role',email:'Email',accountNumber:'Account no.',previousAccountNumber:'Was'};
+  const isMoneyKey=k=>/limit|threshold|amount/i.test(k);
+  function chips(details){return Object.entries(details||{}).filter(([k,v])=>v!==''&&v!==null&&typeof v!=='object').map(([k,v])=>{const label=KEYS[k]||k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());let val=String(v);if(isMoneyKey(k)&&/^[\d.]+$/.test(val))val='$'+fm(val);return `<span class="tl-chip">${esc(label)}: <b>${esc(val)}</b></span>`}).join('')}
+  const ago=d=>{const s=Math.max(1,Math.round((Date.now()-new Date(d))/1000));if(s<60)return 'just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';return Math.round(h/24)+' d ago'};
+  const aud={page:1,pages:1};
+  const auditHost=$('#auditHistory');
+  auditHost.closest('.card').querySelector('.card-head').insertAdjacentHTML('afterend',`<div class="adm-stats" id="audStats"></div><div class="adm-filter"><label class="wide">Search<input id="audSearch" placeholder="Customer, reason, IP or action"></label><label>Action<select id="audAction"><option value="">All actions</option></select></label><label>From<input type="date" id="audFrom"></label><label>To<input type="date" id="audTo"></label><button class="secondary" id="audCsv" type="button">⬇ CSV</button></div>`);
+  auditHost.insertAdjacentHTML('afterend','<div class="quick"><button class="secondary small" id="audPrev">Newer</button><span class="muted" id="audPageLabel"></span><button class="secondary small" id="audNext">Older</button></div>');
+  function audQuery(extra){const p=new URLSearchParams();const v=(id,k)=>{const x=$(id).value.trim();if(x)p.set(k,x)};v('#audSearch','search');v('#audAction','action');v('#audFrom','from');v('#audTo','to');Object.entries(extra||{}).forEach(([k,x])=>p.set(k,x));return p.toString()}
+  loadAuditHistory=async function(page){
+    aud.page=page||1;
+    const res=await api('/api/admin/audit?'+audQuery({page:aud.page,limit:20}));
+    aud.pages=res.pages;
+    $('#audStats').innerHTML=`<div class="adm-stat"><b>${res.total}</b><span>Matching actions</span></div><div class="adm-stat"><b>${res.summary.last24h}</b><span>Last 24 hours</span></div><div class="adm-stat"><b>${res.summary.actionTypes}</b><span>Action types</span></div><div class="adm-stat"><b>${res.summary.admins}</b><span>Administrators</span></div>`;
+    const sel=$('#audAction'),cur=sel.value;if(res.actions&&sel.options.length-1!==res.actions.length){sel.innerHTML='<option value="">All actions</option>'+res.actions.map(a=>`<option value="${esc(a)}">${esc(labelOf(a)[0])}</option>`).join('');sel.value=cur}
+    let lastDay='';
+    const rows=res.entries.map(item=>{
+      const [name,kind,icon]=labelOf(item.action);const day=new Date(item.createdAt).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      const head=day!==lastDay?`<div class="tl-day">${esc(day)}</div>`:'';lastDay=day;
+      return head+`<li><span class="tl-dot ${kind}">${icon}</span><div class="tl-card"><div class="tl-top"><strong>${esc(name)}</strong><span class="tl-time" title="${esc(new Date(item.createdAt).toLocaleString())}">${esc(new Date(item.createdAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}))} · ${esc(ago(item.createdAt))}</span></div><div class="tl-sub">${item.target?'Customer: <b>'+esc(item.target)+'</b> · ':''}By ${esc(item.admin||'admin')}${item.ip?' · IP '+esc(item.ip):''}</div>${item.reason?`<div class="tl-reason">“${esc(item.reason)}”</div>`:''}<div class="tl-chips">${chips(item.details)}</div></div></li>`;
+    }).join('');
+    auditHost.innerHTML=rows?`<ol class="tl">${rows}</ol>`:'<div class="empty">No administrator actions match these filters.</div>';
+    $('#audPageLabel').textContent='Page '+res.page+' of '+res.pages;$('#audPrev').disabled=aud.page<=1;$('#audNext').disabled=aud.page>=aud.pages;
+  };
+  let at;['#audSearch'].forEach(id=>$(id).oninput=()=>{clearTimeout(at);at=setTimeout(()=>loadAuditHistory(1).catch(e=>toast(e.message)),350)});
+  ['#audAction','#audFrom','#audTo'].forEach(id=>$(id).onchange=()=>loadAuditHistory(1).catch(e=>toast(e.message)));
+  $('#audPrev').onclick=()=>loadAuditHistory(Math.max(1,aud.page-1)).catch(e=>toast(e.message));
+  $('#audNext').onclick=()=>loadAuditHistory(Math.min(aud.pages,aud.page+1)).catch(e=>toast(e.message));
+  $('#audCsv').onclick=()=>{window.open(API_BASE_URL+'/api/admin/audit/export?'+audQuery(),'_blank')};
+  $('#refreshAudit').onclick=()=>loadAuditHistory(aud.page).catch(e=>toast(e.message));
 })();
 </script></body></html>

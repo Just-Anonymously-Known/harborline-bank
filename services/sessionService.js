@@ -5,27 +5,52 @@ const { renderEmail } = require('./emailTemplates');
 const { appUrl } = require('../utils/origins');
 const { clientIp } = require('../utils/clientIp');
 
-// Email the customer when a sign-in comes from a device they have not used before.
-async function alertNewDevice(req, user, label) {
-  try {
-    if (user.role !== 'customer' || !user.email) return;
-    const known = await DeviceSession.countDocuments({ userId: user._id });
-    if (!known) return;
-    const seenBefore = await DeviceSession.countDocuments({ userId: user._id, label });
-    if (seenBefore) return;
-    const when = new Date().toUTCString();
-    const ip = typeof clientIp === 'function' ? clientIp(req) : '';
-    sendMail({
-      to: user.email,
-      subject: 'New sign-in to your Harborline account',
-      text: `We noticed a sign-in from a new device on ${when}.\nDevice: ${label}\n${ip ? 'IP address: ' + ip + '\n' : ''}If this was you, no action is needed. If not, reset your password right away.`,
-      html: renderEmail({ title: 'New sign-in to your account', intro: 'We noticed a sign-in from a device we have not seen before. If this was you, no action is needed. If it was not, reset your password right away.', rows: [['When', when], ['Device', label], ['IP address', ip]], ctaLabel: appUrl() ? 'Review signed-in devices' : undefined, ctaUrl: appUrl() || undefined })
-    }).catch(error => console.error('[new-device alert]', error.message));
-  } catch (error) { console.error('[new-device alert]', error.message); }
+function describeDevice(ua) {
+  const text = String(ua || '');
+  const os = /iPhone|iPad/.test(text) ? 'iOS' : /Android/.test(text) ? 'Android' : /Windows/.test(text) ? 'Windows' : /Mac OS X|Macintosh/.test(text) ? 'macOS' : /Linux/.test(text) ? 'Linux' : 'Unknown system';
+  const browser = /Edg\//.test(text) ? 'Edge' : /OPR\/|Opera/.test(text) ? 'Opera' : /Firefox\//.test(text) ? 'Firefox' : /Chrome\//.test(text) ? 'Chrome' : /Safari\//.test(text) ? 'Safari' : 'Browser';
+  return `${browser} on ${os}`;
 }
 
+// Email the customer on every sign-in; flag it when the device is new.
+async function alertLogin(req, user, label) {
+  try {
+    if (user.role !== 'customer' || !user.email) return;
+    if (String(process.env.LOGIN_ALERTS || '').toLowerCase() === 'off') return;
+    const known = await DeviceSession.countDocuments({ userId: user._id });
+    const seenBefore = known ? await DeviceSession.countDocuments({ userId: user._id, label }) : 1;
+    const isNew = Boolean(known) && !seenBefore;
+    const when = new Date().toUTCString();
+    const ip = typeof clientIp === 'function' ? clientIp(req) : '';
+    const device = describeDevice(label);
+    const subject = isNew ? 'New device sign-in to your Harborline account' : 'New sign-in to your Harborline account';
+    const intro = isNew
+      ? 'Your account was just accessed from a device we have not seen before. If this was you, no action is needed. If not, reset your password right away and contact support.'
+      : 'Your Harborline account was just signed in to. If this was you, no action is needed. If it was not, reset your password right away and contact support.';
+    sendMail({
+      to: user.email,
+      subject,
+      text: `${intro}\n\nWhen: ${when}\nDevice: ${device}\n${ip ? 'IP address: ' + ip + '\n' : ''}`,
+      html: renderEmail({ title: isNew ? 'New device sign-in' : 'You just signed in', intro, rows: [['When', when], ['Device', device], ['IP address', ip], ['New device', isNew ? 'Yes' : 'No']], ctaLabel: appUrl() ? 'Review signed-in devices' : undefined, ctaUrl: appUrl() || undefined, note: 'Harborline will never ask for your password, PIN or one-time codes by email.' })
+    }).catch(error => console.error('[login alert]', error.message));
+  } catch (error) { console.error('[login alert]', error.message); }
+}
 
-function establishSession(req, user) {
+function sendWelcome(user) {
+  try {
+    if (user.role !== 'customer' || !user.email) return;
+    const first = String(user.name || '').trim().split(/\s+/)[0] || 'there';
+    const intro = `Welcome to Harborline, ${first}. Your account is ready. Here is how to get started in a few minutes.`;
+    sendMail({
+      to: user.email,
+      subject: 'Welcome to Harborline',
+      text: `${intro}\n\n1. Set your 4-digit transaction PIN in Security.\n2. Turn on biometrics or an authenticator app.\n3. Send, save and pay bills from your dashboard.\n\nThis is a demonstration banking environment. All money shown is simulated.`,
+      html: renderEmail({ title: 'Welcome to Harborline', intro, rows: [['Step 1', 'Set your 4-digit transaction PIN'], ['Step 2', 'Turn on biometrics or 2FA'], ['Step 3', 'Send money, pay bills, set goals']], ctaLabel: appUrl() ? 'Open my account' : undefined, ctaUrl: appUrl() || undefined, note: 'Harborline is a demonstration environment. All balances and transactions are simulated.' })
+    }).catch(error => console.error('[welcome email]', error.message));
+  } catch (error) { console.error('[welcome email]', error.message); }
+}
+
+function establishSession(req, user, options = {}) {
   return new Promise((resolve, reject) => {
     req.session.regenerate(async error => {
       if (error) return reject(error);
@@ -35,7 +60,8 @@ function establishSession(req, user) {
         if (saveError) return reject(saveError);
         try {
           const label = String(req.get('user-agent') || 'Unknown device').slice(0, 160);
-          await alertNewDevice(req, user, label);
+          if (options.welcome) sendWelcome(user);
+          else await alertLogin(req, user, label);
           await DeviceSession.create({
             userId: user._id,
             sessionId: req.sessionID,

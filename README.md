@@ -189,3 +189,11 @@ The chatbot answers common navigation and banking questions. It does not access 
 - "Install the Harborline app" button on the sign-in page and in Security. On iPhone it shows the Share, Add to Home Screen steps.
 - To ship a new version, change `VERSION` in `sw.js` (for example `hl-v2`) so old caches are cleared.
 - Test: `node test_pwa.js`.
+
+## Admin upgrade (v8)
+- Funding up to $10,000,000 per transaction; daily and per-transaction limits up to $10,000,000 (set both from the **Limits** window on Customers & accounts). Review rule can also go up to $10M.
+- Per-transaction limit is enforced on transfers, scheduled transfers, request payments and admin review approvals.
+- Amount fields in the admin console format with commas as you type.
+- Funding & products page lists every customer account with search, plus Fund / Add product shortcuts.
+- Audit history is a timeline with search, action and date filters, paging, reasons, resolved customer names and CSV export (`GET /api/admin/audit/export`).
+- Customers get a welcome email after verifying signup, and an email on every sign-in (flagged when it is a new device). Set `LOGIN_ALERTS=off` to disable sign-in emails.

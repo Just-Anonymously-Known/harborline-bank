@@ -120,7 +120,9 @@ async function listAccounts(req, res) {
         currency: 'USD',
         transaction_count: 0,
         email_opt_in: Boolean(user.emailOptIn),
-        review_threshold: money(user.transferReviewThresholdCents || 0)
+        review_threshold: money(user.transferReviewThresholdCents || 0),
+        daily_limit: money(user.dailyTransferLimitCents || DEFAULT_DAILY_TRANSFER_LIMIT_CENTS),
+        per_transfer_limit: user.perTransferLimitCents ? money(user.perTransferLimitCents) : ''
       }];
     }
 
@@ -139,7 +141,9 @@ async function listAccounts(req, res) {
       currency: account.currency,
       transaction_count: countMap.get(String(account._id)) || 0,
       email_opt_in: Boolean(user.emailOptIn),
-      review_threshold: money(user.transferReviewThresholdCents || 0)
+      review_threshold: money(user.transferReviewThresholdCents || 0),
+      daily_limit: money(user.dailyTransferLimitCents || DEFAULT_DAILY_TRANSFER_LIMIT_CENTS),
+      per_transfer_limit: user.perTransferLimitCents ? money(user.perTransferLimitCents) : ''
     }));
   });
 
@@ -166,9 +170,9 @@ async function fundAccount(req, res) {
     });
   }
 
-  if (!amount || amount <= 0 || amount > 100000000) {
+  if (!amount || amount <= 0 || amount > 1000000000) {
     return res.status(400).json({
-      error: 'Enter a valid amount up to $1,000,000.'
+      error: 'Enter a valid amount up to $10,000,000.'
     });
   }
 
@@ -600,31 +604,46 @@ async function createAdmin(req, res) {
 }
 
 async function setTransferLimit(req, res) {
-  const limit = cents(req.body.amount);
-
-  if (!limit || limit > 1000000000) {
-    return res.status(400).json({
-      error: 'Enter a daily limit up to $10,000,000.'
-    });
+  const MAX = 1000000000;
+  const dailyRaw = req.body.dailyLimit ?? req.body.amount;
+  const daily = cents(dailyRaw);
+  if (!daily || daily < 100 || daily > MAX) {
+    return res.status(400).json({ error: 'Enter a daily limit between $1 and $10,000,000.' });
+  }
+  const perRaw = String(req.body.perTransferLimit ?? '').trim();
+  let perTransfer = 0;
+  if (perRaw !== '' && perRaw !== '0' && perRaw !== '0.00') {
+    perTransfer = cents(perRaw);
+    if (!perTransfer || perTransfer < 100 || perTransfer > MAX) {
+      return res.status(400).json({ error: 'Enter a per-transaction limit between $1 and $10,000,000, or leave it blank for no separate limit.' });
+    }
+    if (perTransfer > daily) {
+      return res.status(400).json({ error: 'The per-transaction limit cannot be higher than the daily limit.' });
+    }
   }
 
+  const before = await User.findOne({ _id: req.params.id, role: 'customer' }).lean();
+  if (!before) return res.status(404).json({ error: 'Customer not found.' });
   const user = await User.findOneAndUpdate(
     { _id: req.params.id, role: 'customer' },
-    { dailyTransferLimitCents: limit },
+    { dailyTransferLimitCents: daily, perTransferLimitCents: perTransfer },
     { new: true }
   );
-
-  if (!user) {
-    return res.status(404).json({ error: 'Customer not found.' });
-  }
+  if (!user) return res.status(404).json({ error: 'Customer not found.' });
 
   await recordAdminAction(req, 'set_transfer_limit', user._id, {
-    dailyLimit: money(limit)
+    dailyLimit: money(daily),
+    perTransferLimit: perTransfer ? money(perTransfer) : 'none',
+    previousDailyLimit: money(before.dailyTransferLimitCents || DEFAULT_DAILY_TRANSFER_LIMIT_CENTS),
+    previousPerTransferLimit: before.perTransferLimitCents ? money(before.perTransferLimitCents) : 'none',
+    customer: before.email
   });
 
   res.json({
-    message: 'Daily transfer limit updated.',
-    amount: money(limit)
+    message: 'Transfer limits updated.',
+    amount: money(daily),
+    dailyLimit: money(daily),
+    perTransferLimit: perTransfer ? money(perTransfer) : null
   });
 }
 
@@ -632,9 +651,9 @@ async function setTransferReviewThreshold(req, res) {
   const raw = String(req.body.amount ?? '').trim();
   const threshold = raw === '0' || raw === '0.00' ? 0 : cents(raw);
 
-  if (threshold === null || threshold < 0 || threshold > 100000000) {
+  if (threshold === null || threshold < 0 || threshold > 1000000000) {
     return res.status(400).json({
-      error: 'Enter 0 to disable review, or an amount up to $1,000,000.'
+      error: 'Enter 0 to disable review, or an amount up to $10,000,000.'
     });
   }
 
@@ -807,6 +826,9 @@ async function resolveTransferReview(req, res) {
       ]).session(dbSession);
 
       const limit = sender.dailyTransferLimitCents || DEFAULT_DAILY_TRANSFER_LIMIT_CENTS;
+      if (sender.perTransferLimitCents > 0 && review.amountCents > sender.perTransferLimitCents) {
+        throw httpError('Approving this request would exceed the customer per-transaction limit.', 400);
+      }
 
       if ((totals[0]?.total || 0) + review.amountCents > limit) {
         throw httpError(
@@ -1022,24 +1044,96 @@ async function emailHistory(req, res) {
   });
 }
 
-async function auditHistory(req, res) {
-  const entries = await AuditLog.find()
-    .sort({ createdAt: -1 })
-    .limit(150)
-    .populate('adminId', 'name email')
-    .lean();
+async function auditQuery(req) {
+  const q = req.query || {};
+  const filter = {};
+  const action = String(q.action || '').trim().slice(0, 80);
+  if (action) filter.action = action;
+  const from = q.from ? new Date(String(q.from)) : null;
+  const to = q.to ? new Date(String(q.to)) : null;
+  if ((from && !Number.isNaN(from.getTime())) || (to && !Number.isNaN(to.getTime()))) {
+    filter.createdAt = {};
+    if (from && !Number.isNaN(from.getTime())) filter.createdAt.$gte = from;
+    if (to && !Number.isNaN(to.getTime())) { to.setUTCHours(23, 59, 59, 999); filter.createdAt.$lte = to; }
+  }
+  const search = String(q.search || '').trim().slice(0, 80);
+  if (search) {
+    const rx = { $regex: safeRegex(search), $options: 'i' };
+    const users = await User.find({ $or: [{ email: rx }, { name: rx }] }).select('_id').limit(200).lean();
+    const ids = users.map(item => String(item._id));
+    filter.$or = [{ action: rx }, { targetId: { $in: ids } }, { 'details.reason': rx }, { 'details.customer': rx }, { ip: rx }];
+  }
+  return filter;
+}
 
-  res.json({
-    entries: entries.map(entry => ({
+async function shapeAudit(entries) {
+  const targetIds = [...new Set(entries.map(entry => String(entry.targetId || '')).filter(id => /^[a-f0-9]{24}$/i.test(id)))];
+  const users = targetIds.length ? await User.find({ _id: { $in: targetIds } }).select('name email').lean() : [];
+  const userMap = new Map(users.map(item => [String(item._id), item]));
+  const accts = targetIds.length ? await Account.find({ _id: { $in: targetIds } }).select('accountNumber userId').lean() : [];
+  const acctMap = new Map(accts.map(item => [String(item._id), item]));
+  return entries.map(entry => {
+    const tid = String(entry.targetId || '');
+    let target = userMap.get(tid);
+    let targetLabel = target ? `${target.name} (${target.email})` : '';
+    if (!target && acctMap.has(tid)) targetLabel = `Account ${acctMap.get(tid).accountNumber}`;
+    const details = { ...(entry.details || {}) };
+    const reason = details.reason || '';
+    delete details.reason;
+    return {
       id: String(entry._id),
       action: entry.action,
-      targetId: entry.targetId,
-      details: entry.details,
+      targetId: tid,
+      target: targetLabel || (tid && !/^[a-f0-9]{24}$/i.test(tid) ? tid : ''),
+      reason,
+      details,
       ip: entry.ip,
       createdAt: entry.createdAt,
-      admin: entry.adminId?.email
-    }))
+      admin: entry.adminId?.email,
+      adminName: entry.adminId?.name
+    };
   });
+}
+
+async function auditHistory(req, res) {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const pageSize = Math.min(100, Math.max(5, Number.parseInt(req.query.limit, 10) || 25));
+  const filter = await auditQuery(req);
+  const dayAgo = new Date(Date.now() - 86400000);
+  const [entries, total, last24, actions, admins] = await Promise.all([
+    AuditLog.find(filter).sort({ createdAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).populate('adminId', 'name email').lean(),
+    AuditLog.countDocuments(filter),
+    AuditLog.countDocuments({ createdAt: { $gte: dayAgo } }),
+    AuditLog.distinct('action'),
+    AuditLog.distinct('adminId')
+  ]);
+  res.json({
+    entries: await shapeAudit(entries),
+    page,
+    pages: Math.max(1, Math.ceil(total / pageSize)),
+    total,
+    summary: { last24h: last24, actionTypes: actions.length, admins: admins.length },
+    actions: actions.sort()
+  });
+}
+
+function csvCell(value) {
+  let text = value === undefined || value === null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+async function exportAudit(req, res) {
+  const filter = await auditQuery(req);
+  const entries = await AuditLog.find(filter).sort({ createdAt: -1 }).limit(5000).populate('adminId', 'name email').lean();
+  const rows = await shapeAudit(entries);
+  const header = ['Time (UTC)', 'Action', 'Administrator', 'Target', 'Reason', 'Details', 'IP'];
+  const lines = [header.map(csvCell).join(',')].concat(rows.map(row => [
+    new Date(row.createdAt).toISOString(), row.action, row.admin || '', row.target || row.targetId, row.reason, row.details, row.ip
+  ].map(csvCell).join(',')));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="harborline-audit-log.csv"');
+  res.send('\ufeff' + lines.join('\r\n'));
 }
 
 module.exports = {
@@ -1059,5 +1153,6 @@ module.exports = {
   emailCustomers,
   emailStatus,
   emailHistory,
-  auditHistory
+  auditHistory,
+  exportAudit
 };

@@ -28,7 +28,7 @@ async function create(req, res) {
   const number = String(req.body.accountNumber || '').replace(/\s/g, '');
   const amount = cents(req.body.amount);
   const reason = String(req.body.reason || '').trim().slice(0, 100);
-  if (!/^\d{10}$/.test(number) || !amount || amount > 100000000 || reason.length < 2) return res.status(400).json({ error: 'Enter the customer’s 10-digit account number, an amount and a reason.' });
+  if (!/^\d{10}$/.test(number) || !amount || amount > 1000000000 || reason.length < 2) return res.status(400).json({ error: 'Enter the customer’s 10-digit account number, an amount and a reason.' });
   const account = await Account.findOne({ accountNumber: number, status: 'active' }).lean();
   const payer = account && await User.findOne({ _id: account.userId, role: 'customer', verified: true }).select('name').lean();
   if (!payer) return res.status(404).json({ error: 'No Harborline account matches this number.' });
@@ -76,6 +76,7 @@ async function respond(req, res, action) {
       const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
       const totals = await LedgerEntry.aggregate([{ $match: { accountId: { $in: accountIds }, kind: 'transfer_out', createdAt: { $gte: dayStart } } }, { $group: { _id: null, total: { $sum: '$amountCents' } } }]).session(dbSession);
       const limit = payerUser.dailyTransferLimitCents || DEFAULT_DAILY_LIMIT_CENTS;
+      if (payerUser.perTransferLimitCents > 0 && fresh.amountCents > payerUser.perTransferLimitCents) throw Object.assign(new Error(`This payment exceeds your per-transaction limit of $${fmtMoney(payerUser.perTransferLimitCents)}.`), { status: 400 });
       if ((totals[0]?.total || 0) + fresh.amountCents > limit) throw Object.assign(new Error(`This payment exceeds your daily limit of $${fmtMoney(limit)}.`), { status: 400 });
       payerAccount.balanceCents -= fresh.amountCents; receiverAccount.balanceCents += fresh.amountCents; balance = payerAccount.balanceCents;
       await payerAccount.save({ session: dbSession }); await receiverAccount.save({ session: dbSession });

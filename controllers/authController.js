@@ -308,7 +308,7 @@ async function verifyOtp(req, res) {
 
   await user.save();
 
-  const sessionInfo = await establishSession(req, user);
+  const sessionInfo = await establishSession(req, user, { welcome: true });
 
   return res.json({
     user: safeUser(user),

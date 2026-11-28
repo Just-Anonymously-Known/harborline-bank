@@ -122,6 +122,7 @@ async function currentUser(req, res) {
     account: { id: String(account._id), accountNumber: account.accountNumber, balance: money(account.balanceCents), currency: account.currency, status: account.status },
     accounts: accounts.map(item => ({ id: String(item._id), accountNumber: item.accountNumber, accountType: item.accountType, nickname: item.nickname || '', status: item.status, balance: money(item.balanceCents), currency: item.currency })),
     dailyTransferLimit: money(user.dailyTransferLimitCents || DEFAULT_DAILY_LIMIT_CENTS),
+    perTransferLimit: user.perTransferLimitCents ? money(user.perTransferLimitCents) : null,
     dailyRemaining: money(Math.max(0, (user.dailyTransferLimitCents || DEFAULT_DAILY_LIMIT_CENTS) - await sentToday(accounts.map(item => item._id)))),
     transactionsHasMore: ledgerTotal + creditTotal > 100,
     notifications: notifications.map(item => ({ id: String(item._id), title: item.title, message: item.message, read: Boolean(item.readAt), createdAt: item.createdAt })),
@@ -192,8 +193,8 @@ async function transfer(req, res) {
   const memo = String(req.body.memo || 'Personal transfer').trim().slice(0, 100) || 'Personal transfer';
   const categoryOptions = ['Transfer', 'Food & drink', 'Home & bills', 'Shopping', 'Transport', 'Health', 'Other'];
   const category = categoryOptions.includes(req.body.category) ? req.body.category : 'Transfer';
-  if (!/^\d{10}$/.test(recipientNumber) || !amount || amount > 100000000) {
-    return res.status(400).json({ error: 'Enter a valid 10-digit recipient account and amount up to $1,000,000.' });
+  if (!/^\d{10}$/.test(recipientNumber) || !amount || amount > 1000000000) {
+    return res.status(400).json({ error: 'Enter a valid 10-digit recipient account and amount up to $10,000,000.' });
   }
   const dbSession = await mongoose.startSession();
   let newBalance, recipientName, recipientId, outEntryId, inEntryId, fromLabel, fromNumber, toNumber, createdAt, reviewPending = false;
@@ -222,6 +223,7 @@ async function transfer(req, res) {
         { $match: { accountId: { $in: accountIds }, kind: 'transfer_out', createdAt: { $gte: startOfDay } } },
         { $group: { _id: null, total: { $sum: '$amountCents' } } }
       ]).session(dbSession);
+      if (user.perTransferLimitCents > 0 && amount > user.perTransferLimitCents) throw Object.assign(new Error(`This transfer exceeds your per-transaction limit of $${fmtMoney(user.perTransferLimitCents)}.`), { status: 400 });
       if ((totals[0]?.total || 0) + amount > dailyLimit) throw Object.assign(new Error(`This transfer exceeds your daily limit of $${fmtMoney(dailyLimit)}.`), { status: 400 });
       if (user.transferReviewThresholdCents > 0 && amount >= user.transferReviewThresholdCents) {
         await TransferReview.create([{
@@ -276,7 +278,7 @@ async function scheduleTransfer(req, res) {
   const memo = String(req.body.memo || 'Scheduled personal transfer').trim().slice(0, 100) || 'Scheduled personal transfer';
   const categories = ['Transfer', 'Food & drink', 'Home & bills', 'Shopping', 'Transport', 'Health', 'Other'];
   const category = categories.includes(req.body.category) ? req.body.category : 'Transfer';
-  if (!/^\d{10}$/.test(recipientNumber) || !amount || amount > 100000000 || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 5 * 60 * 1000 || scheduledAt.getTime() > Date.now() + 366 * 86400000) return res.status(400).json({ error: 'Choose a valid recipient, amount, and date at least 5 minutes from now and within one year.' });
+  if (!/^\d{10}$/.test(recipientNumber) || !amount || amount > 1000000000 || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 5 * 60 * 1000 || scheduledAt.getTime() > Date.now() + 366 * 86400000) return res.status(400).json({ error: 'Choose a valid recipient, amount, and date at least 5 minutes from now and within one year.' });
   const [from, to] = await Promise.all([
     Account.findOne({ _id: req.body.fromAccountId, userId: req.session.user.id, status: 'active' }),
     Account.findOne({ accountNumber: recipientNumber, status: 'active' })
