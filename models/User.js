@@ -32,6 +32,17 @@ const userSchema = new mongoose.Schema({
   otpExpires: { type: Date, select: false },
   otpAttempts: { type: Number, default: 0, select: false },
   otpPrevHashes: { type: [String], default: [], select: false },
+  txPinHash: { type: String, select: false },
+  txPinSetAt: Date,
+  txPinFailed: { type: Number, default: 0, select: false },
+  txPinLockedUntil: { type: Date, select: false },
+  totpEnabled: { type: Boolean, default: false },
+  totpSecretEnc: { type: String, select: false },
+  totpPendingEnc: { type: String, select: false },
+  totpLastStep: { type: Number, default: 0, select: false },
+  totpFailed: { type: Number, default: 0, select: false },
+  totpLockedUntil: { type: Date, select: false },
+  backupCodeHashes: { type: [String], default: [], select: false },
   otpPurpose: { type: String, enum: ['signup', 'login', 'reset'], select: false }
 }, { timestamps: true });
 

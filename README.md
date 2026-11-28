@@ -175,3 +175,17 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **New-device sign-in alert**: email when a sign-in comes from a device not seen before.
 - **Keep Render awake**: add a free UptimeRobot HTTP monitor for `https://harborline-bank.onrender.com/api/health` every 5 minutes.
 - Tests: `node test_features.js`.
+
+## v7 security
+- **Transaction PIN (4 digits):** required for transfers, international transfers, bill payments and paying a money request. Created on first use or in Security. Stored hashed. 5 wrong tries lock it for 15 minutes. Changing it needs the account password.
+- **Fingerprint / Face ID (WebAuthn):** register a device in Security, then approve payments with the biometric instead of typing the PIN. The server verifies the signature itself; keys are bound to your site address, so keep `APP_ORIGIN` set to your Netlify address. Works over HTTPS only.
+- **Authenticator app (TOTP, RFC 6238):** optional two-step sign-in with Google/Microsoft Authenticator or Authy, plus 8 one-time backup codes. When on, sign-in uses the password and the app code. The secret is encrypted with `DATA_ENC_KEY` (falls back to `SESSION_SECRET`). Do not change that key later or app codes stop working.
+- **Auto sign-out** after 10 minutes of inactivity (warning at 9), **hide balances** switch, **security strength** meter.
+- Tests: `node test_security.js` (RFC vectors, simulated fingerprint device, PIN lockout) and `node test_sec.js` (browser flows).
+
+## Installable app (PWA)
+- `public/sw.js` caches the app screens only. `/api` (banking data) is never cached. Pages load fresh first and fall back to the saved copy offline; `public/offline.html` is the last-resort screen.
+- Icons: `public/icons/` (192, 512, maskable 512, Apple touch icon). Manifest: `public/manifest.webmanifest` with Send and Bills shortcuts.
+- "Install the Harborline app" button on the sign-in page and in Security. On iPhone it shows the Share, Add to Home Screen steps.
+- To ship a new version, change `VERSION` in `sw.js` (for example `hl-v2`) so old caches are cleared.
+- Test: `node test_pwa.js`.

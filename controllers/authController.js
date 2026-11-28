@@ -334,6 +334,12 @@ async function login(req, res) {
     });
   }
 
+  if (user.totpEnabled) {
+    req.session.pendingAuthEmail = user.email;
+    req.session.pendingTotp = user.email;
+    return res.json({ requiresOtp: true, method: 'totp', email: user.email, message: 'Enter the 6-digit code from your authenticator app.' });
+  }
+
   const code = createOtp();
 
   setOtp(user, code, 'login');
@@ -358,9 +364,20 @@ async function verifyLoginOtp(req, res) {
 
   const code = String(req.body?.code || '').trim();
 
+  if (req.session.pendingTotp && req.session.pendingTotp === email) {
+    const tUser = await User.findOne({ email }).select('+totpSecretEnc +totpLastStep +totpFailed +totpLockedUntil +backupCodeHashes');
+    if (!tUser || !tUser.totpEnabled) return res.status(400).json({ error: 'Start the sign-in again.' });
+    const result = await require('./securityController').checkSecondFactor(tUser, code);
+    if (!result.ok) return res.status(result.locked ? 423 : 400).json({ error: result.locked ? 'Too many wrong codes. Try again in 15 minutes.' : 'That code is not correct. Check your authenticator app and try again.' });
+    delete req.session.pendingTotp;
+    const info = await establishSession(req, tUser);
+    return res.json({ user: safeUser(tUser), csrf: info.csrf });
+  }
+
   const user = await User.findOne({ email }).select(
     '+otpHash +otpExpires +otpAttempts +otpPurpose +otpPrevHashes'
   );
+  if (user && user.totpEnabled) return res.status(400).json({ error: 'Sign in again with your password.' });
 
   const valid = isValidOtp(user, code, 'login');
 
