@@ -332,15 +332,15 @@ body.hide-bal .kpi-card strong:hover{filter:none}
 .rd-summary{border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin:0 0 12px;background:var(--surface-2,#fbfdff)}
 .rd-note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .btn-danger{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
-.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 14px}
 .dash-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface,#fff)}
-.dash-card span{font-size:12px;color:var(--muted);display:block}.dash-card b{font-size:22px;letter-spacing:-.5px;display:block;margin-top:2px}.dash-card small{color:var(--muted);font-size:11.5px}
+.dash-card span{font-size:12px;color:var(--muted);display:block}.dash-card{min-width:0;overflow:hidden}.dash-card b{font-size:clamp(17px,1.9vw,22px);letter-spacing:-.5px;display:block;margin-top:2px;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.dash-card small{color:var(--muted);font-size:11.5px}
 .dash-card.warn b{color:var(--red)}
 .dash-two{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:860px){.dash-two{grid-template-columns:1fr}}
 .alert-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.alert-row:last-child{border:0}
 .alert-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none;background:var(--blue)}.alert-dot.high{background:var(--red)}.alert-dot.medium{background:#e08a1e}
 .alert-row strong{font-size:13.5px;display:block}.alert-row small{color:var(--muted);word-break:break-word}
-.dchart{width:100%;height:170px}
+.dchart{width:100%;height:auto;max-height:240px}#dashHealth{margin-top:12px}
 .dtools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.dtools label{font-size:11px;color:var(--muted);display:grid;gap:3px;font-weight:600;text-transform:uppercase}
 .health{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}.health div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.health b{display:block;font-size:12px;color:var(--muted);font-weight:600}
 a.plink{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;font-weight:700}
