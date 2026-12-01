@@ -3,8 +3,8 @@ const Account = require('../models/Account');
 const User = require('../models/User');
 
 async function list(req, res) {
-  const items = await Beneficiary.find({ userId: req.session.user.id }).sort({ updatedAt: -1 }).limit(50).lean();
-  res.json({ beneficiaries: items.map(item => ({ id: String(item._id), accountNumber: item.accountNumber, name: item.name })) });
+  const items = await Beneficiary.find({ userId: req.session.user.id }).sort({ favorite: -1, updatedAt: -1 }).limit(50).lean();
+  res.json({ beneficiaries: items.map(item => ({ id: String(item._id), accountNumber: item.accountNumber, name: item.name, nickname: item.nickname || '', favorite: Boolean(item.favorite) })) });
 }
 
 async function add(req, res) {

@@ -197,3 +197,14 @@ The chatbot answers common navigation and banking questions. It does not access 
 - Funding & products page lists every customer account with search, plus Fund / Add product shortcuts.
 - Audit history is a timeline with search, action and date filters, paging, reasons, resolved customer names and CSV export (`GET /api/admin/audit/export`).
 - Customers get a welcome email after verifying signup, and an email on every sign-in (flagged when it is a new device). Set `LOGIN_ALERTS=off` to disable sign-in emails.
+
+- **Close / Delete customer** (admin): Close needs $0 and keeps records (details removed, email freed). Delete is owner-only and only for customers with no transactions. Both require a reason and are audited.
+
+## Admin & customer upgrade (v10)
+- **Reason dialog** everywhere (presets, counter, danger styling) instead of browser prompts.
+- **Admin dashboard** (default admin page): stats, 7-day chart, "needs attention" alerts (large transfers over `ALERT_LARGE_TRANSFER`, default $50,000; rapid activity; PIN lockouts; many devices; watchlist), health, CSV exports, demo data.
+- **Customer profile** (click a name): details, accounts, limits, security, devices, activity, private notes and tags.
+- **Bulk funding**, **demo customer** (owner only; `Remove demo data` deletes them), monthly **PDF statements** (set `MONTHLY_STATEMENTS=on` for the automatic job, or use the dashboard button).
+- **Sign-in email** has a "This wasn't me — lock my account" button (signed link, 48 h, two-step confirm).
+- **Admin 2FA**: authenticator app card on Administrator access.
+- **Customers**: monthly category budgets (Spending insights), referral rewards (`REFERRAL_BONUS`, default $10 each, within first 30 days), favourite recipients with nicknames.

@@ -1,6 +1,7 @@
 const express = require('express');
 const customerController = require('../controllers/customerController');
 const accountController = require('../controllers/accountController');
+const extras = require('../controllers/extrasController');
 const beneficiaryController = require('../controllers/beneficiaryController');
 const internationalController = require('../controllers/internationalController');
 const goalController = require('../controllers/goalController');
@@ -35,6 +36,12 @@ router.post('/accounts/transfer', requireAuth, accountController.transferBetween
 router.patch('/accounts/:id/nickname', requireAuth, accountController.renameAccount);
 router.get('/beneficiaries', requireAuth, beneficiaryController.list);
 router.post('/beneficiaries', requireAuth, beneficiaryController.add);
+router.patch('/beneficiaries/:id', requireAuth, extras.updateBeneficiary);
+router.get('/budgets', requireAuth, extras.listBudgets);
+router.post('/budgets', requireAuth, extras.setBudget);
+router.get('/referral', requireAuth, extras.referralInfo);
+router.post('/referral/redeem', requireAuth, extras.redeemReferral);
+router.get('/security/lock', extras.lockFromEmail);
 router.delete('/beneficiaries/:id', requireAuth, beneficiaryController.remove);
 router.get('/international/currencies', requireAuth, internationalController.currencies);
 router.post('/international/quote', requireAuth, lookupLimiter, internationalController.quote);

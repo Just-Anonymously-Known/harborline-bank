@@ -26,6 +26,7 @@ async function start() {
   await seedAdmin();
   setInterval(() => processDueTransfers().catch(error => console.error('Scheduled transfer processing failed:', error)), 60 * 1000).unref();
   const app = createApp();
+  try { require('./services/monthlyStatementService').startMonthlyStatementJob(); } catch (error) { console.error('statement job', error.message); }
   app.listen(port, () => console.log(`Harborline is running at http://localhost:${port}`));
 }
 

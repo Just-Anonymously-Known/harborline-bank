@@ -51,7 +51,7 @@ async function listAccounts(req, res) {
   const search = String(req.query.search || '').trim().slice(0, 80);
   const escapedSearch = safeRegex(search);
 
-  const filter = { role: 'customer' };
+  const filter = { role: 'customer', closedAt: null };
 
   if (escapedSearch) {
     const accountUserIds = await Account.distinct('userId', {
@@ -1044,6 +1044,69 @@ async function emailHistory(req, res) {
   });
 }
 
+const OWNED_MODELS = ['Notification', 'DeviceSession', 'Passkey', 'Beneficiary', 'Card', 'SavingsGoal', 'ScheduledTransfer'];
+
+async function customerFootprint(userId) {
+  const accounts = await Account.find({ userId }).lean();
+  const accountIds = accounts.map(item => item._id);
+  const [entries, goals, cards, intl] = await Promise.all([
+    accountIds.length ? LedgerEntry.countDocuments({ $or: [{ accountId: { $in: accountIds } }, { counterpartyAccountId: { $in: accountIds } }] }) : 0,
+    require('../models/SavingsGoal').find({ userId }).lean(),
+    require('../models/Card').find({ userId }).lean(),
+    require('../models/InternationalTransfer').countDocuments({ userId })
+  ]);
+  const balance = accounts.reduce((sum, item) => sum + (item.balanceCents || 0), 0);
+  const saved = goals.reduce((sum, item) => sum + (item.savedCents || 0), 0);
+  const owed = cards.reduce((sum, item) => sum + Math.abs(item.balanceCents || 0), 0);
+  return { accounts, accountIds, entries, intl, balance, saved, owed };
+}
+
+async function deleteCustomer(req, res) {
+  const user = await User.findOne({ _id: req.params.id, role: 'customer' });
+  if (!user) return res.status(404).json({ error: 'Customer not found.' });
+  const info = await customerFootprint(user._id);
+  if (info.balance || info.saved || info.owed) return res.status(400).json({ error: 'This customer still has money in an account, savings goal or card. Move it out first.' });
+  if (info.entries || info.intl) return res.status(400).json({ error: 'This customer has transaction history, so it cannot be deleted. Use Close account instead.' });
+  if (await TransferReview.countDocuments({ userId: user._id })) return res.status(400).json({ error: 'This customer has transfer reviews on record. Use Close account instead.' });
+  await recordAdminAction(req, 'delete_customer', user._id, { customer: user.email, name: user.name });
+  for (const name of OWNED_MODELS) { try { await require('../models/' + name).deleteMany({ userId: user._id }); } catch (error) { console.error('delete cleanup', name, error.message); } }
+  try { await require('../models/MoneyRequest').deleteMany({ $or: [{ requesterId: user._id }, { payerId: user._id }] }); } catch (error) { console.error('delete cleanup requests', error.message); }
+  await Account.deleteMany({ userId: user._id });
+  await User.deleteOne({ _id: user._id });
+  await dropSessions(user._id);
+  res.json({ message: 'Customer deleted permanently.' });
+}
+
+async function dropSessions(userId) {
+  try { await mongoose.connection.collection('sessions').deleteMany({ session: { $regex: String(userId) } }); } catch (error) { console.error('drop sessions', error.message); }
+}
+
+async function closeCustomer(req, res) {
+  const user = await User.findOne({ _id: req.params.id, role: 'customer' });
+  if (!user) return res.status(404).json({ error: 'Customer not found.' });
+  if (user.closedAt) return res.status(400).json({ error: 'This customer is already closed.' });
+  const info = await customerFootprint(user._id);
+  if (info.balance || info.saved || info.owed) return res.status(400).json({ error: 'Balance must be $0 before closing. Move the money out first (savings goals and cards too).' });
+  const originalEmail = user.email, originalName = user.name;
+  await Account.updateMany({ userId: user._id }, { status: 'closed' });
+  await recordAdminAction(req, 'close_customer', user._id, { customer: originalEmail, name: originalName, accounts: info.accounts.length });
+  user.closedAt = new Date();
+  user.closedReason = req.auditReason || '';
+  user.email = `closed-${user._id}@closed.invalid`;
+  user.name = 'Closed customer';
+  user.verified = false;
+  user.emailOptIn = false;
+  user.transactionAlerts = false;
+  user.onboarding = {};
+  user.passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+  user.totpEnabled = false;
+  await user.save();
+  for (const name of ['DeviceSession', 'Passkey', 'ScheduledTransfer', 'Notification']) { try { await require('../models/' + name).deleteMany({ userId: user._id }); } catch (error) { console.error('close cleanup', name, error.message); } }
+  await dropSessions(user._id);
+  res.json({ message: 'Account closed. The email can be used to sign up again.' });
+}
+
+
 async function auditQuery(req) {
   const q = req.query || {};
   const filter = {};
@@ -1154,5 +1217,7 @@ module.exports = {
   emailStatus,
   emailHistory,
   auditHistory,
-  exportAudit
+  exportAudit,
+  deleteCustomer,
+  closeCustomer
 };

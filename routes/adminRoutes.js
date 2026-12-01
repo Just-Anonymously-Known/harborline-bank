@@ -1,6 +1,7 @@
 const express = require('express');
 const adminController = require('../controllers/adminController');
 const internationalController = require('../controllers/internationalController');
+const extra = require('../controllers/adminExtraController');
 const maintenanceController = require('../controllers/maintenanceController');
 const { requireAuth, requireAdmin, requirePermission, requireAuditReason } = require('../middleware/sessionAccess');
 
@@ -29,6 +30,23 @@ router.patch('/users/:id/review-threshold', requirePermission('owner', 'operatio
 router.post('/email', requirePermission('owner', 'operations'), requireAuditReason, adminController.emailCustomers);
 router.get('/email-status', requirePermission('owner', 'operations'), adminController.emailStatus);
 router.get('/email-history', adminController.emailHistory);
+router.post('/users/:id/close', requirePermission('owner', 'operations'), requireAuditReason, adminController.closeCustomer);
+router.post('/users/:id/delete', requirePermission('owner'), requireAuditReason, adminController.deleteCustomer);
+router.get('/dashboard', extra.dashboard);
+router.get('/alerts', extra.alertsList);
+router.get('/customers/:id/profile', extra.customerProfile);
+router.post('/customers/:id/notes', requirePermission('owner', 'operations'), extra.addNote);
+router.post('/customers/:id/tags', requirePermission('owner', 'operations'), extra.setTags);
+router.get('/export/customers', requirePermission('owner', 'operations'), extra.exportCustomers);
+router.get('/export/transactions', requirePermission('owner', 'operations'), extra.exportTransactions);
+router.post('/fund/bulk', requirePermission('owner', 'operations'), requireAuditReason, extra.bulkFund);
+router.post('/demo/create', requirePermission('owner'), requireAuditReason, extra.createDemo);
+router.post('/demo/purge', requirePermission('owner'), requireAuditReason, extra.purgeDemo);
+router.post('/statements/send', requirePermission('owner'), requireAuditReason, async (req, res) => {
+  const result = await require('../services/monthlyStatementService').sendMonthlyStatements({ limit: 100 });
+  await require('../services/auditService').recordAdminAction(req, 'send_monthly_statements', result.month, result);
+  res.json({ message: `Statements for ${result.month}: ${result.sent} sent, ${result.skipped} skipped, ${result.failed} failed.`, ...result });
+});
 router.get('/audit/export', adminController.exportAudit);
 router.get('/audit', adminController.auditHistory);
 router.get('/maintenance', maintenanceController.getAdminNotice);

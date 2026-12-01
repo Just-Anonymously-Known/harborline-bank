@@ -3,6 +3,7 @@ const DeviceSession = require('../models/DeviceSession');
 const { sendMail } = require('./emailService');
 const { renderEmail } = require('./emailTemplates');
 const { appUrl } = require('../utils/origins');
+const { makeLockToken } = require('../utils/lockToken');
 const { clientIp } = require('../utils/clientIp');
 
 function describeDevice(ua) {
@@ -31,7 +32,7 @@ async function alertLogin(req, user, label) {
       to: user.email,
       subject,
       text: `${intro}\n\nWhen: ${when}\nDevice: ${device}\n${ip ? 'IP address: ' + ip + '\n' : ''}`,
-      html: renderEmail({ title: isNew ? 'New device sign-in' : 'You just signed in', intro, rows: [['When', when], ['Device', device], ['IP address', ip], ['New device', isNew ? 'Yes' : 'No']], ctaLabel: appUrl() ? 'Review signed-in devices' : undefined, ctaUrl: appUrl() || undefined, note: 'Harborline will never ask for your password, PIN or one-time codes by email.' })
+      html: renderEmail({ title: isNew ? 'New device sign-in' : 'You just signed in', intro, rows: [['When', when], ['Device', device], ['IP address', ip], ['New device', isNew ? 'Yes' : 'No']], ctaLabel: appUrl() ? 'This wasn’t me — lock my account' : undefined, ctaUrl: appUrl() ? `${appUrl()}/api/security/lock?t=${encodeURIComponent(makeLockToken(user._id))}` : undefined, note: 'Harborline will never ask for your password, PIN or one-time codes by email.' })
     }).catch(error => console.error('[login alert]', error.message));
   } catch (error) { console.error('[login alert]', error.message); }
 }
