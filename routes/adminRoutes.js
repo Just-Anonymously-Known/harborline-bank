@@ -31,6 +31,7 @@ router.post('/email', requirePermission('owner', 'operations'), requireAuditReas
 router.get('/email-status', requirePermission('owner', 'operations'), adminController.emailStatus);
 router.get('/email-history', adminController.emailHistory);
 router.post('/users/:id/close', requirePermission('owner', 'operations'), requireAuditReason, adminController.closeCustomer);
+router.post('/users/:id/reopen', requirePermission('owner', 'operations'), requireAuditReason, adminController.reopenCustomer);
 router.post('/users/:id/delete', requirePermission('owner'), requireAuditReason, adminController.deleteCustomer);
 router.get('/dashboard', extra.dashboard);
 router.get('/alerts', extra.alertsList);

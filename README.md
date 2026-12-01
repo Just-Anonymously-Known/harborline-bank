@@ -208,3 +208,7 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **Sign-in email** has a "This wasn't me — lock my account" button (signed link, 48 h, two-step confirm).
 - **Admin 2FA**: authenticator app card on Administrator access.
 - **Customers**: monthly category budgets (Spending insights), referral rewards (`REFERRAL_BONUS`, default $10 each, within first 30 days), favourite recipients with nicknames.
+
+## Close vs Delete (any customer)
+- **Close**: blocks sign-in and freezes the accounts as closed; details and records stay. Reopen from "Closed customers". Optional "Pay out remaining money" zeroes balances (and savings goals) with ledger entries (`account_closure`).
+- **Delete** (owner only): customers with no history are removed completely; customers with history have personal details erased and the email freed, while anonymous ledger records stay. Card debt must be cleared first.

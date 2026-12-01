@@ -328,6 +328,10 @@ async function login(req, res) {
     });
   }
 
+  if (user.closedAt) {
+    return res.status(403).json({ error: 'This account has been closed. Please contact Harborline support.' });
+  }
+
   if (!user.verified) {
     return res.status(403).json({
       error: 'Verify your email before signing in.'
