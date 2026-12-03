@@ -6,6 +6,7 @@ const supportTicketSchema = new mongoose.Schema({
   subject: { type: String, required: true, trim: true, maxlength: 120 },
   category: { type: String, enum: ['General question','Account access','Card issue','Transfer issue','Complaint','Feedback','Savings','Security concern','Other'], default: 'General question' },
   message: { type: String, required: true, maxlength: 5000 },
+  priority: { type: String, enum: ['normal', 'high'], default: 'normal' },
   status: { type: String, enum: ['open','in_progress','resolved'], default: 'open', index: true },
   replies: [{ author: { type: String, enum: ['customer','support'], required: true }, message: { type: String, required: true, maxlength: 5000 }, createdAt: { type: Date, default: Date.now } }]
 }, { timestamps: true });

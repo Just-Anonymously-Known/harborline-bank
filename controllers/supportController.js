@@ -5,14 +5,17 @@ const { escapeHtml } = require('../utils/identity');
 
 const clean = (v,n) => String(v || '').trim().slice(0,n);
 async function createTicket(req,res) {
-  const email=clean(req.body.email || req.session.user?.email,254).toLowerCase();
+  let me=null;
+  if(req.session.user?.id){try{me=await User.findById(req.session.user.id).select('email name').lean()}catch(e){me=null}}
+  const email=clean(me?.email || req.body.email,254).toLowerCase();
   const subject=clean(req.body.subject,120), message=clean(req.body.message,5000);
   const CATS=['General question','Account access','Card issue','Transfer issue','Complaint','Feedback','Savings','Security concern','Other'];
   const category=CATS.includes(req.body.category)?req.body.category:'General question';
   if(!/^\S+@\S+\.\S+$/.test(email) || subject.length<3 || message.length<10)
     return res.status(400).json({error:'Enter a valid email, subject, and message of at least 10 characters.'});
-  const userId=req.session.user?.id || null;
-  const ticket=await SupportTicket.create({userId,email,name:clean(req.body.name || req.session.user?.name,80),subject,category,message});
+  const userId=me?req.session.user.id:null;
+  const priority=['Security concern','Account access','Complaint','Transfer issue'].includes(category)?'high':'normal';
+  const ticket=await SupportTicket.create({userId,email,name:clean(me?.name || req.body.name,80),subject,category,message,priority});
   const ticketId=String(ticket._id);
   const supportEmail=process.env.SUPPORT_EMAIL || process.env.MAIL_FROM;
   const text=`New Harborline support request\nTicket: ${ticketId}\nFrom: ${email}\nCategory: ${category}\nSubject: ${subject}\n\n${message}`;
@@ -20,10 +23,10 @@ async function createTicket(req,res) {
     if(supportEmail) await sendMail({to:supportEmail,subject:`[Harborline Support ${ticketId.slice(-8)}] ${subject}`,text,html:`<h2>New support request</h2><p><b>Ticket:</b> ${escapeHtml(ticketId)}</p><p><b>From:</b> ${escapeHtml(email)}</p><p><b>Category:</b> ${escapeHtml(category)}</p><p><b>Subject:</b> ${escapeHtml(subject)}</p><p>${escapeHtml(message).replace(/\n/g,'<br>')}</p>`});
     await sendMail({to:email,subject:`We received your Harborline support request (${ticketId.slice(-8)})`,text:`Hello${req.body.name?' '+clean(req.body.name,80):''},\n\nWe received your message and created ticket ${ticketId}. Our support team will follow up by email.\n\nHarborline Support`,html:`<p>We received your message and created support ticket <b>${escapeHtml(ticketId)}</b>.</p><p>Our support team will follow up by email.</p><p>Harborline Support</p>`});
   } catch(e) { console.error('Support email delivery issue:',e.message); }})();
-  res.status(201).json({ticket:{id:ticketId,status:ticket.status,subject:ticket.subject,createdAt:ticket.createdAt},message:'Your message was sent. We will reply here and by email.'});
+  res.status(201).json({ticket:{id:ticketId,ref:ticketId.slice(-8).toUpperCase(),status:ticket.status,subject:ticket.subject,createdAt:ticket.createdAt},message:userId?'Your message was sent. We will reply here and by email.':'Your message was sent. We will reply by email.'});
 }
 async function listMine(req,res){
- const tickets=await SupportTicket.find({userId:req.session.user.id}).sort({createdAt:-1}).limit(50).select('subject category message status createdAt updatedAt replies').lean();
+ const tickets=await SupportTicket.find({userId:req.session.user.id}).sort({createdAt:-1}).limit(50).select('subject category message status priority createdAt updatedAt replies').lean();
  res.json({tickets});
 }
 
@@ -38,7 +41,9 @@ async function replyMine(req,res){
  res.json({ticket:{id:ticket.id,status:ticket.status,replies:ticket.replies}});
 }
 async function listAdmin(req,res){
- const tickets=await SupportTicket.find().sort({status:1,createdAt:-1}).limit(100).populate('userId','name email').lean();
+ const tickets=await SupportTicket.find().sort({createdAt:-1}).limit(200).populate('userId','name email').lean();
+ const rank={open:0,in_progress:1,resolved:2};
+ tickets.sort((a,b)=>(rank[a.status]-rank[b.status])||((b.priority==='high')-(a.priority==='high'))||(new Date(b.createdAt)-new Date(a.createdAt)));
  res.json({tickets});
 }
 async function replyAdmin(req,res){

@@ -356,6 +356,20 @@ a.plink{color:inherit;text-decoration:underline;text-decoration-color:var(--line
 .ref-code{font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;padding:14px;border:2px dashed var(--blue);border-radius:12px;margin:10px 0;color:var(--blue)}
 .star{background:none;border:0;cursor:pointer;font-size:15px;color:var(--gold);padding:0 4px}
 </style>
+<style id="v11css">
+.sup-ticket{padding:0}.sup-ticket>summary{list-style:none;cursor:pointer;padding:12px}.sup-ticket>summary::-webkit-details-marker{display:none}
+.sup-ticket>:not(summary){margin-left:12px;margin-right:12px}.sup-ticket>:last-child{margin-bottom:12px}
+.sup-ticket.high{border-left:4px solid var(--red)}
+.sup-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.sup-ref{font-size:11.5px;font-weight:700;color:var(--blue);background:#eaf4ff;border-radius:6px;padding:2px 7px}
+.sup-new{font-size:11px;font-weight:700;background:var(--green);color:#fff;border-radius:99px;padding:2px 8px}
+.sup-steps{display:flex;gap:6px;margin:4px 12px 8px;font-size:11.5px}.sup-steps span{flex:1;text-align:center;padding:5px;border-radius:99px;background:var(--surface-3,#f1f5f9);color:var(--muted)}.sup-steps span.on{background:var(--blue);color:#fff}
+.sup-form{display:grid;gap:8px;margin-top:8px}.sup-form textarea,.sup-form select{width:100%}.sup-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sup-ok{border:1px solid var(--green);background:rgba(23,160,95,.1);border-radius:12px;padding:12px;margin-top:10px;font-size:14px}
+.sup-filter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.sup-filter button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:6px 12px;font-size:12.5px;cursor:pointer}.sup-filter button.on{background:var(--blue);border-color:var(--blue);color:#fff}.sup-filter b{margin-left:4px;opacity:.8}
+.chat-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}.chat-chips::-webkit-scrollbar{display:none}.chat-chips button{white-space:nowrap;border-radius:99px}
+.sup-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:700}
+.linklike{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+</style>
 </head><body>
 <header class="top"><button id="menuToggle" class="menu-toggle hidden" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="logo"><span class="mark">✳</span> harborline</div><div class="top-right"><button class="bell" id="notificationToggle" aria-label="Notifications">♧<span id="notificationBadge" class="badge hidden"></span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">☾</button><label class="lang-pick notranslate" translate="no"><span class="sr">Language</span><select id="langSelect" aria-label="Language"></select></label><span id="topUser" class="notranslate">Sign in</span><button id="globalRefresh" class="secondary small hidden" type="button" aria-label="Refresh balances and activity" title="Refresh balances and activity">↻ Refresh</button><button id="globalLogout" class="secondary small hidden">Sign out</button></div><div id="notificationPanel" class="notifications hidden"><div class="card-head"><h2>Notifications</h2><button class="text-button" id="closeNotifications">Close</button></div><div id="notificationList" class="notice-list"></div></div></header>
 <div id="maintenanceBanner" class="noticebox hidden" style="max-width:1152px;margin:12px auto 0"></div>
@@ -1354,6 +1368,85 @@ const bar=$('#offlineBar');const sync=()=>bar.classList.toggle('hidden',navigato
     const f=e.target.closest('[data-fav]'),n=e.target.closest('[data-nick]');
     if(f){try{await api('/api/beneficiaries/'+f.dataset.fav,{method:'PATCH',body:JSON.stringify({favorite:f.dataset.on!=='1'})});await loadRecipients()}catch(err){toast(err.message)}}
     if(n){const b=(state.recipients||[]).find(x=>x.id===n.dataset.nick)||{};openModal('Nickname',`<p class="hint">${esc(b.name||'')} · ${esc(b.accountNumber||'')}</p><label class="field">Nickname<input id="nickIn" maxlength="40" value="${esc(b.nickname||'')}" placeholder="e.g. Mum, Landlord"></label><button class="primary full" id="nickSave" type="button">Save</button>`);$('#nickSave').onclick=async()=>{try{await api('/api/beneficiaries/'+n.dataset.nick,{method:'PATCH',body:JSON.stringify({nickname:$('#nickIn').value})});closeModal();await loadRecipients()}catch(err){toast(err.message)}}}
+  });
+})();
+
+/* ---------- v11: support centre upgrade ---------- */
+(function(){
+  const refOf=t=>String(t._id||t.id||'').slice(-8).toUpperCase();
+  const lastSupport=t=>{const r=(t.replies||[]);return r.length&&r[r.length-1].author==='support'};
+  const seenKey=t=>'hl_seen_'+(t._id||t.id);
+  const isNew=t=>{if(!lastSupport(t)||t.status==='resolved')return false;try{return localStorage.getItem(seenKey(t))!==String((t.replies||[]).length)}catch{return true}};
+  const prettyStatus=s=>({open:'Open',in_progress:'In progress',resolved:'Resolved'}[s]||s);
+  const timeline=t=>{const steps=[['Sent',true],['In progress',t.status==='in_progress'||t.status==='resolved'||(t.replies||[]).length>0],['Resolved',t.status==='resolved']];return `<div class="sup-steps">${steps.map(([l,on])=>`<span class="${on?'on':''}">${l}</span>`).join('')}</div>`};
+  const CANNED=[['Choose a quick reply…',''],['Looking into it','Hi {name}, thanks for contacting Harborline. We are looking into this now and will update you shortly.'],['Sign-in code not arriving','Hi {name}, please check your spam folder and make sure your email is spelled correctly. If you still do not receive the code after two minutes, tell us the email you used and we will check it.'],['Transfer under review','Hi {name}, your transfer is being reviewed as part of our standard security checks. It will be released or you will hear from us as soon as the review is complete.'],['Need more details','Hi {name}, could you share a few more details (date, amount and the account number involved) so we can investigate? Please do not send your password or one-time code.'],['Resolved','Hi {name}, we have fixed this. If you notice anything else, reply here and we will reopen it. Thank you for banking with Harborline.']];
+
+  ticketHtml=function(t,admin){
+    const replies=(t.replies||[]).map(r=>`<div class="reply ${esc(r.author)}"><strong>${r.author==='support'?'Harborline Support':admin?'Customer':'You'}</strong> · <span class="muted">${esc(fmtDate(r.createdAt))}</span><br>${esc(r.message)}</div>`).join('');
+    const who=admin?`<strong>${esc((t.userId&&t.userId.name)||t.name||t.email)}</strong> · ${esc(t.email)}${t.userId?'':' · <span class="muted">guest</span>'}`:'';
+    const id=esc(t._id||t.id);
+    const form=admin
+      ?`<form data-sup-reply="${id}" class="sup-form"><select data-sup-canned aria-label="Quick replies">${CANNED.map(([l,v])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select><textarea rows="3" placeholder="Write a reply…" required minlength="2" maxlength="5000"></textarea><div class="sup-actions"><button class="primary small" data-mode="reply">Send reply</button><button class="secondary small" type="button" data-sup-resolve="${id}" data-mode="resolve">Reply &amp; resolve</button>${t.status==='resolved'?`<button class="secondary small" type="button" data-sup-reopen="${id}">Reopen</button>`:''}</div></form>`
+      :(t.status==='resolved'?`<form data-my-reply="${id}" class="sup-form"><div class="muted" style="font-size:12.5px;margin-bottom:6px">This ticket is resolved. Replying will reopen it.</div><textarea rows="2" placeholder="Add a reply…" required maxlength="2000"></textarea><div class="sup-actions"><button class="secondary small">Reopen with reply</button></div></form>`:`<form data-my-reply="${id}" class="sup-form"><textarea rows="2" placeholder="Add a reply…" required maxlength="2000"></textarea><div class="sup-actions"><button class="secondary small">Send reply</button></div></form>`);
+    const flag=!admin&&isNew(t)?'<span class="sup-new">New reply</span>':'';
+    return `<details class="ticket sup-ticket ${t.priority==='high'?'high':''}" data-tid="${id}" ${(admin&&t.status!=='resolved')?'open':''}><summary><div class="sup-sum"><span class="sup-ref">#${esc(refOf(t))}</span><strong>${esc(t.subject)}</strong>${flag}</div><div class="meta"><span>${who}${who?' · ':''}${esc(t.category)} · ${esc(fmtDate(t.createdAt))}${t.priority==='high'?' · <b style="color:var(--red)">High priority</b>':''}</span><span class="status-pill ${esc(t.status)}">${esc(prettyStatus(t.status))}</span></div></summary>${timeline(t)}<p>${esc(t.message||'')}</p>${replies}${form}</details>`;
+  };
+  document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('sup-ticket')||!d.open)return;const t=(state.tickets||[]).find(x=>(x._id||x.id)===d.dataset.tid);if(t&&lastSupport(t)){try{localStorage.setItem(seenKey(t),String((t.replies||[]).length))}catch{}d.querySelector('.sup-new')?.remove()}},true);
+
+  /* customer: my messages */
+  loadTickets=async function(){const r=await api('/api/support/tickets');state.tickets=r.tickets;$('#myTickets').innerHTML=r.tickets.map(t=>ticketHtml(t,false)).join('')||'<div class="empty">You have not sent any messages yet.</div>';updateHelpBadge()};
+  function updateHelpBadge(){const n=(state.tickets||[]).filter(isNew).length;const btn=document.querySelector('#customerNav [data-page="help"],#customerNav [data-customer-page="help"]');if(!btn)return;btn.querySelector('.sup-badge')?.remove();if(n)btn.insertAdjacentHTML('beforeend',`<span class="sup-badge">${n}</span>`)}
+  /* customer: form with counter, inline status, ticket reference */
+  const tf=$('#ticketForm');tf.noValidate=true;
+  tf.insertAdjacentHTML('beforeend','<div class="rd-meta" style="margin-top:8px"><span id="tkHint">Typical reply within one business day.</span><span id="tkCount">0/5000</span></div><div class="error" id="tkErr"></div><div class="sup-ok hidden" id="tkOk"></div>');
+  tf.message.addEventListener('input',()=>{$('#tkCount').textContent=tf.message.value.length+'/5000'});
+  tf.onsubmit=async event=>{
+    event.preventDefault();const err=$('#tkErr');err.textContent='';$('#tkOk').classList.add('hidden');
+    const data=Object.fromEntries(new FormData(tf));
+    if((data.subject||'').trim().length<3)return err.textContent='Add a short subject (at least 3 characters).';
+    if((data.message||'').trim().length<10)return err.textContent='Tell us a bit more (at least 10 characters).';
+    const btn=tf.querySelector('button.primary');btn.disabled=true;
+    try{const r=await api('/api/support/tickets',{method:'POST',body:JSON.stringify(data)});tf.reset();$('#tkCount').textContent='0/5000';const ok=$('#tkOk');ok.innerHTML=`<strong>Message received</strong><br>Reference <b>#${esc(r.ticket.ref||'')}</b>. ${esc(r.message)}`;ok.classList.remove('hidden');await loadTickets()}catch(e){err.textContent=e.message}finally{btn.disabled=false}
+  };
+  $('#myTickets').addEventListener('submit',async event=>{const f=event.target.closest('[data-my-reply]');if(!f)return;event.preventDefault();event.stopImmediatePropagation();const ta=f.querySelector('textarea');try{await api('/api/support/tickets/'+f.dataset.myReply+'/reply',{method:'POST',body:JSON.stringify({message:ta.value})});toast('Reply sent.');await loadTickets()}catch(error){toast(error.message)}},true);
+
+  /* chat: quick questions */
+  const chatForm=$('#chatForm');
+  chatForm.insertAdjacentHTML('beforebegin','<div class="chat-chips" id="chatChips">'+['Transfer problem','Sign-in code not arriving','Freeze my card','Where is my receipt?','Talk to a person'].map(q=>`<button type="button" class="secondary small">${q}</button>`).join('')+'</div>');
+  $('#chatChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#chatInput').value=b.textContent;chatForm.requestSubmit()};
+  const _addBubble=addBubble;
+  $('#chatLog').addEventListener('click',e=>{const b=e.target.closest('[data-focus-ticket]');if(b){tf.scrollIntoView({behavior:'smooth',block:'center'});tf.subject.focus()}});
+
+  /* admin: filters, search, quick replies */
+  $('#supportInbox').insertAdjacentHTML('beforebegin','<div class="sup-filter" id="supFilter"></div><input id="supSearch" placeholder="Search customer, email, subject or reference" style="margin:0 0 10px">');
+  const sup={all:[],f:'active'};
+  function renderSupport(){
+    const q=($('#supSearch').value||'').trim().toLowerCase();
+    const c=k=>sup.all.filter(t=>k==='all'||(k==='active'&&t.status!=='resolved')||t.status===k||(k==='high'&&t.priority==='high'&&t.status!=='resolved')).length;
+    const tabs=[['active','Active'],['open','Open'],['in_progress','In progress'],['high','High priority'],['resolved','Resolved'],['all','All']];
+    $('#supFilter').innerHTML=tabs.map(([k,l])=>`<button type="button" data-supf="${k}" class="${sup.f===k?'on':''}">${l} <b>${c(k)}</b></button>`).join('');
+    const list=sup.all.filter(t=>(sup.f==='all'||(sup.f==='active'&&t.status!=='resolved')||t.status===sup.f||(sup.f==='high'&&t.priority==='high'&&t.status!=='resolved'))&&(!q||[t.subject,t.email,t.name,t.userId&&t.userId.name,refOf(t),t.message].some(x=>String(x||'').toLowerCase().includes(q))));
+    $('#supportInbox').innerHTML=list.map(t=>ticketHtml(t,true)).join('')||'<div class="empty">No messages match.</div>';
+  }
+  loadSupport=async function(){const r=await api('/api/admin/support/tickets');sup.all=r.tickets;const open=r.tickets.filter(t=>t.status!=='resolved').length;const hi=r.tickets.filter(t=>t.status!=='resolved'&&t.priority==='high').length;$('#supportSummary').textContent=open+' open · '+hi+' high priority · '+r.tickets.length+' total';renderSupport()};
+  $('#supFilter').onclick=e=>{const b=e.target.closest('[data-supf]');if(!b)return;sup.f=b.dataset.supf;renderSupport()};
+  let st;$('#supSearch').oninput=()=>{clearTimeout(st);st=setTimeout(renderSupport,200)};
+  const inbox=$('#supportInbox');
+  inbox.addEventListener('change',e=>{const s=e.target.closest('[data-sup-canned]');if(!s||!s.value)return;const form=s.closest('form'),t=sup.all.find(x=>x._id===form.dataset.supReply)||{};const first=String((t.userId&&t.userId.name)||t.name||'there').split(' ')[0];form.querySelector('textarea').value=s.value.replace('{name}',first);s.selectedIndex=0});
+  async function sendReply(form,resolve){const ta=form.querySelector('textarea');if(ta.value.trim().length<2)return toast('Write a reply first.');try{await api('/api/admin/support/tickets/'+form.dataset.supReply+'/reply',{method:'POST',body:JSON.stringify({message:ta.value,status:resolve?'resolved':undefined,reason:resolve?'Customer support reply and resolved':'Customer support reply'})});toast(resolve?'Reply sent and ticket resolved.':'Reply sent.');await loadSupport()}catch(error){toast(error.message)}}
+  inbox.addEventListener('submit',e=>{const f=e.target.closest('[data-sup-reply]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();sendReply(f,false)},true);
+  inbox.addEventListener('click',async e=>{
+    const rs=e.target.closest('[data-sup-resolve]'),ro=e.target.closest('[data-sup-reopen]');
+    if(rs){e.stopImmediatePropagation();const f=rs.closest('form');if(f.querySelector('textarea').value.trim().length>=2)return sendReply(f,true);try{await api('/api/admin/support/tickets/'+rs.dataset.supResolve+'/status',{method:'PATCH',body:JSON.stringify({status:'resolved',reason:'Marked resolved'})});toast('Ticket resolved.');await loadSupport()}catch(error){toast(error.message)}}
+    if(ro){e.stopImmediatePropagation();try{await api('/api/admin/support/tickets/'+ro.dataset.supReopen+'/status',{method:'PATCH',body:JSON.stringify({status:'open',reason:'Reopened by support'})});toast('Ticket reopened.');await loadSupport()}catch(error){toast(error.message)}}
+  },true);
+
+  /* guests: contact support from the sign-in screen */
+  const fl=$('#forgotLink');
+  if(fl)fl.parentElement.insertAdjacentHTML('beforeend','<div style="margin-top:10px"><button type="button" class="linklike" id="guestHelp">Need help? Contact support</button></div>');
+  document.addEventListener('click',e=>{if(!e.target.closest('#guestHelp'))return;
+    openModal('Contact support',`<p class="hint">Can’t sign in or didn’t get a code? Send us a message and we will reply by email. Never include your password or one-time code.</p><form id="guestForm" novalidate><label class="field">Your email<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label class="field">Name<input name="name" maxlength="80" autocomplete="name"></label><label class="field">Topic<select name="category"><option>Account access</option><option>Security concern</option><option>General question</option><option>Complaint</option></select></label><label class="field">Subject<input name="subject" required minlength="3" maxlength="120" value="I can’t sign in"></label><label class="field">Message<textarea name="message" rows="4" required minlength="10" maxlength="5000" placeholder="What happened?"></textarea></label><button class="primary full">Send message</button><div class="error" id="gErr"></div></form>`);
+    $('#guestForm').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget;try{const r=await api('/api/support/tickets',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});f.innerHTML=`<div class="sup-ok"><strong>Message received</strong><br>Reference <b>#${esc(r.ticket.ref||'')}</b>. ${esc(r.message)} Check your spam folder too.</div>`}catch(err){$('#gErr').textContent=err.message}};
   });
 })();
 </script></body></html>

@@ -212,3 +212,9 @@ The chatbot answers common navigation and banking questions. It does not access 
 ## Close vs Delete (any customer)
 - **Close**: blocks sign-in and freezes the accounts as closed; details and records stay. Reopen from "Closed customers". Optional "Pay out remaining money" zeroes balances (and savings goals) with ledger entries (`account_closure`).
 - **Delete** (owner only): customers with no history are removed completely; customers with history have personal details erased and the email freed, while anonymous ledger records stay. Card debt must be cleared first.
+
+## Support centre (v11)
+- Fixed: signed-in customers could not send a message ("Enter a valid email…") because the server never looked up their email. It now uses the account email.
+- Tickets get a reference (#XXXXXXXX), a priority (high for complaints, account access, security and transfer issues), a progress bar, and a "New reply" flag with a badge on Help & support.
+- Chat assistant has quick-question chips. Signed-out visitors can use "Need help? Contact support" on the sign-in screen.
+- Admin inbox: filters (Active/Open/In progress/High priority/Resolved/All), search, quick-reply templates, Reply, Reply & resolve, Reopen.
