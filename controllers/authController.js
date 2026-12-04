@@ -18,6 +18,12 @@ const OTP_REGEX = /^\d{6}$/;
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 
+function logAttempt(req, email, success, reason) {
+  try {
+    require('../models/LoginAttempt').create({ email: String(email || '').slice(0, 254), ip: require('../utils/clientIp').clientIp(req), success, reason, userAgent: String(req.get('user-agent') || '').slice(0, 200) }).catch(() => {});
+  } catch (e) { /* logging must never break sign-in */ }
+}
+
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
@@ -323,10 +329,13 @@ async function login(req, res) {
   const user = await User.findOne({ email }).select('+passwordHash');
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    logAttempt(req, email, false, user ? 'bad_password' : 'unknown_email');
     return res.status(401).json({
       error: 'Email or password is incorrect.'
     });
   }
+
+  logAttempt(req, email, true, 'password_ok');
 
   if (user.closedAt) {
     return res.status(403).json({ error: 'This account has been closed. Please contact Harborline support.' });

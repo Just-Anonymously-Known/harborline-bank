@@ -71,4 +71,31 @@ async function processDueTransfers() {
   }
 }
 
-module.exports = { processDueTransfers };
+async function sendReminders() {
+  const { sendMail } = require('./emailService');
+  const { renderEmail } = require('./emailTemplates');
+  const soon = new Date(Date.now() + 26 * 3600 * 1000);
+  const due = await ScheduledTransfer.find({ status: 'scheduled', scheduledAt: { $lte: soon, $gt: new Date() }, remindedAt: { $exists: false } }).limit(20);
+  for (const job of due) {
+    const claimed = await ScheduledTransfer.findOneAndUpdate({ _id: job._id, remindedAt: { $exists: false } }, { $set: { remindedAt: new Date() } });
+    if (!claimed) continue;
+    try {
+      const user = await User.findOne({ _id: job.userId, verified: true });
+      if (!user) continue;
+      const when = job.scheduledAt.toUTCString();
+      await notify(user._id, 'Payment due soon', '$' + fmtMoney(job.amountCents) + ' (' + job.memo + ') is scheduled for ' + when + '.');
+      if (user.transactionAlerts !== false) await sendMail({ to: user.email, subject: '[Harborline] Scheduled payment reminder', text: 'Your scheduled transfer of $' + fmtMoney(job.amountCents) + ' (' + job.memo + ') will go out on ' + when + '. Make sure your balance covers it.', html: renderEmail({ title: 'Scheduled payment reminder', intro: 'Your scheduled transfer of $' + fmtMoney(job.amountCents) + ' (' + job.memo + ') will go out on ' + when + '. Make sure your balance covers it.' }) });
+    } catch (e) { console.error('reminder failed', e.message); }
+  }
+}
+
+let lastHeavy = 0;
+async function backgroundJobs() {
+  await processDueTransfers();
+  if (Date.now() - lastHeavy < 10 * 60 * 1000) return;
+  lastHeavy = Date.now();
+  await sendReminders().catch(e => console.error('reminders', e.message));
+  if (process.env.SAVINGS_INTEREST === 'on') await require('./interestService').creditMonthlyInterest({ limit: 100 }).catch(e => console.error('interest', e.message));
+}
+
+module.exports = { processDueTransfers, sendReminders, backgroundJobs };

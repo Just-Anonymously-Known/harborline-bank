@@ -53,6 +53,11 @@ const userSchema = new mongoose.Schema({
   totpFailed: { type: Number, default: 0, select: false },
   totpLockedUntil: { type: Date, select: false },
   backupCodeHashes: { type: [String], default: [], select: false },
+  pendingChange: { type: mongoose.Schema.Types.Mixed, select: false },
+  pendingChangeHash: { type: String, select: false },
+  pendingChangeExpires: { type: Date, select: false },
+  pendingChangeAttempts: { type: Number, default: 0, select: false },
+  pendingChangeSentAt: { type: Date, select: false },
   otpPurpose: { type: String, enum: ['signup', 'login', 'reset'], select: false }
 }, { timestamps: true });
 

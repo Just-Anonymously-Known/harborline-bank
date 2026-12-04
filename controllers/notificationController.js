@@ -11,4 +11,9 @@ async function markRead(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { listNotifications, markRead };
+async function markAllRead(req, res) {
+  await Notification.updateMany({ userId: req.session.user.id, readAt: { $in: [null, undefined] } }, { readAt: new Date() });
+  res.json({ ok: true });
+}
+
+module.exports = { listNotifications, markRead, markAllRead };

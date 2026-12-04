@@ -3,7 +3,7 @@ require('express-async-errors');
 
 const { connectDatabase, seedAdmin } = require('./config/database');
 const { createApp } = require('./app');
-const { processDueTransfers } = require('./services/scheduledTransferService');
+const { backgroundJobs } = require('./services/scheduledTransferService');
 const { isStrongPassword } = require('./utils/identity');
 
 const port = Number(process.env.PORT || 3000);
@@ -24,7 +24,7 @@ async function start() {
 
   await connectDatabase();
   await seedAdmin();
-  setInterval(() => processDueTransfers().catch(error => console.error('Scheduled transfer processing failed:', error)), 60 * 1000).unref();
+  setInterval(() => backgroundJobs().catch(error => console.error('Scheduled transfer processing failed:', error)), 60 * 1000).unref();
   const app = createApp();
   try { require('./services/monthlyStatementService').startMonthlyStatementJob(); } catch (error) { console.error('statement job', error.message); }
   app.listen(port, () => console.log(`Harborline is running at http://localhost:${port}`));

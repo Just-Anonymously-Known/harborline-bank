@@ -48,6 +48,11 @@ router.post('/statements/send', requirePermission('owner'), requireAuditReason, 
   await require('../services/auditService').recordAdminAction(req, 'send_monthly_statements', result.month, result);
   res.json({ message: `Statements for ${result.month}: ${result.sent} sent, ${result.skipped} skipped, ${result.failed} failed.`, ...result });
 });
+router.get('/security/failed-logins', extra.failedLogins);
+router.get('/fees', extra.getFeeSettings);
+router.post('/fees', requirePermission('owner'), requireAuditReason, extra.setFeeSettings);
+router.post('/interest/run', requirePermission('owner'), requireAuditReason, extra.runInterest);
+router.get('/backup', requirePermission('owner'), extra.backup);
 router.get('/audit/export', adminController.exportAudit);
 router.get('/audit', adminController.auditHistory);
 router.get('/maintenance', maintenanceController.getAdminNotice);

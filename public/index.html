@@ -370,6 +370,22 @@ a.plink{color:inherit;text-decoration:underline;text-decoration-color:var(--line
 .sup-badge{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:700}
 .linklike{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 </style>
+<style id="v12css">
+.prof-hero{display:flex;gap:16px;align-items:center;border-radius:16px;padding:18px;margin:0 0 14px;background:linear-gradient(135deg,#082b52,#0b4f93);color:#fff}
+.prof-hero h3{margin:0 0 2px;font-size:20px;color:#fff}.prof-hero .muted{color:#cfe3f7}
+.prof-avatar{width:64px;height:64px;border-radius:50%;background:#fff;color:#082b52;display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.prof-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.prof-chips .pill{background:rgba(255,255,255,.16);color:#fff;border:0}
+.pf-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line,#e3e8ef);font-size:14px}.pf-row:last-child{border:0}.pf-row span{opacity:.7}.pf-row strong{text-align:right;word-break:break-word}
+#page-profile .card{margin-bottom:14px}
+.notice-inline{border:1px solid var(--line,#e3e8ef);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.legal h4{margin:14px 0 4px}.legal p,.legal li{font-size:13.5px;line-height:1.55}.legal ul{padding-left:18px}
+.foot-links{margin-top:6px}.foot-links a{color:inherit}
+.card-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+#tour{position:fixed;inset:0;z-index:99998;background:rgba(5,15,30,.65);display:grid;place-items:center;padding:16px}
+.tour-card{background:#fff;color:#12263f;border-radius:18px;max-width:380px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.tour-card h3{margin:10px 0 6px;font-size:20px}.tour-card p{margin:0 0 16px;line-height:1.5;color:#4b5d73}
+.tour-dots{display:flex;gap:6px}.tour-dots i{height:6px;flex:1;border-radius:99px;background:#dde5ee}.tour-dots i.on{background:#0b4f93}
+</style>
 </head><body>
 <header class="top"><button id="menuToggle" class="menu-toggle hidden" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="logo"><span class="mark">✳</span> harborline</div><div class="top-right"><button class="bell" id="notificationToggle" aria-label="Notifications">♧<span id="notificationBadge" class="badge hidden"></span></button><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">☾</button><label class="lang-pick notranslate" translate="no"><span class="sr">Language</span><select id="langSelect" aria-label="Language"></select></label><span id="topUser" class="notranslate">Sign in</span><button id="globalRefresh" class="secondary small hidden" type="button" aria-label="Refresh balances and activity" title="Refresh balances and activity">↻ Refresh</button><button id="globalLogout" class="secondary small hidden">Sign out</button></div><div id="notificationPanel" class="notifications hidden"><div class="card-head"><h2>Notifications</h2><button class="text-button" id="closeNotifications">Close</button></div><div id="notificationList" class="notice-list"></div></div></header>
 <div id="maintenanceBanner" class="noticebox hidden" style="max-width:1152px;margin:12px auto 0"></div>
@@ -928,7 +944,7 @@ function setPinFlow(){return waitModalAction(finish=>{
  $('#pinForm').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),err=$('#pinFormErr');if(f.pin!==f.pin2){err.textContent='The two PINs do not match.';return}const btn=e.target.querySelector('button');btn.disabled=true;try{const r=await api('/api/security/pin',{method:'POST',body:JSON.stringify({pin:f.pin,password:f.password})});sec=null;toast(r.message);finish(true);closeTop()}catch(x){err.textContent=x.message;btn.disabled=false}}})}
 
 // --- gate money-moving calls
-const GATED=[/^\/api\/transfer$/,/^\/api\/international\/transfer$/,/^\/api\/bills\/pay$/,/^\/api\/requests\/[a-f0-9]+\/pay$/];
+const GATED=[/^\/api\/transfer$/,/^\/api\/international\/transfer$/,/^\/api\/bills\/pay$/,/^\/api\/requests\/[a-f0-9]+\/pay$/,/^\/api\/cards\/(debit|credit)\/reveal$/];
 const _api=api;
 api=async function(url,options={}){const path=String(url).split('?')[0];if(String(options.method||'GET').toUpperCase()==='POST'&&GATED.some(r=>r.test(path))){
   let body={};try{body=JSON.parse(options.body||'{}')}catch{}
@@ -1146,7 +1162,7 @@ const bar=$('#offlineBar');const sync=()=>bar.classList.toggle('hidden',navigato
   showAdminPage=function(name){const r=_sap.apply(this,arguments);if(name==='operations')loadDirectory(true).catch(e=>toast(e.message));if(name==='audit')loadAuditHistory().catch(e=>toast(e.message));return r};
 
   /* ---- Audit history timeline ---- */
-  const LABELS={set_transfer_limit:['Transfer limits changed','limit','⇅'],set_transfer_review_threshold:['Review rule changed','limit','✓'],approve_transfer_review:['Transfer approved','money','✓'],reject_transfer_review:['Transfer rejected','risk','✕'],create_account:['Account created','admin','＋'],close_customer:['Customer closed','risk','✕'],delete_customer:['Customer deleted','risk','🗑'],reopen_customer:['Customer reopened','admin','↺'],change_account_number:['Account number changed','admin','#'],set_account_status:['Account status changed','risk','⏸'],create_admin:['Administrator created','admin','⚿'],set_admin_role:['Administrator role changed','admin','⚿'],email_customers:['Customer email sent','mail','✉'],schedule_maintenance:['Maintenance scheduled','mail','⚙'],cancel_maintenance:['Maintenance cancelled','mail','⚙'],fund_account:['Account funded','money','$'],funding:['Account funded','money','$']};
+  const LABELS={set_fees:['Transfer fees changed','limit','％'],run_interest:['Savings interest credited','money','％'],download_backup:['Backup downloaded','admin','⬇'],set_transfer_limit:['Transfer limits changed','limit','⇅'],set_transfer_review_threshold:['Review rule changed','limit','✓'],approve_transfer_review:['Transfer approved','money','✓'],reject_transfer_review:['Transfer rejected','risk','✕'],create_account:['Account created','admin','＋'],close_customer:['Customer closed','risk','✕'],delete_customer:['Customer deleted','risk','🗑'],reopen_customer:['Customer reopened','admin','↺'],change_account_number:['Account number changed','admin','#'],set_account_status:['Account status changed','risk','⏸'],create_admin:['Administrator created','admin','⚿'],set_admin_role:['Administrator role changed','admin','⚿'],email_customers:['Customer email sent','mail','✉'],schedule_maintenance:['Maintenance scheduled','mail','⚙'],cancel_maintenance:['Maintenance cancelled','mail','⚙'],fund_account:['Account funded','money','$'],funding:['Account funded','money','$']};
   const labelOf=a=>LABELS[a]||[String(a||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),'admin','•'];
   const KEYS={dailyLimit:'Daily limit',perTransferLimit:'Per transaction',previousDailyLimit:'Was daily',previousPerTransferLimit:'Was per txn',threshold:'Threshold',amount:'Amount',status:'Status',customer:'Customer',role:'Role',email:'Email',accountNumber:'Account no.',previousAccountNumber:'Was'};
   const isMoneyKey=k=>/limit|threshold|amount/i.test(k);
@@ -1448,5 +1464,137 @@ const bar=$('#offlineBar');const sync=()=>bar.classList.toggle('hidden',navigato
     openModal('Contact support',`<p class="hint">Can’t sign in or didn’t get a code? Send us a message and we will reply by email. Never include your password or one-time code.</p><form id="guestForm" novalidate><label class="field">Your email<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label class="field">Name<input name="name" maxlength="80" autocomplete="name"></label><label class="field">Topic<select name="category"><option>Account access</option><option>Security concern</option><option>General question</option><option>Complaint</option></select></label><label class="field">Subject<input name="subject" required minlength="3" maxlength="120" value="I can’t sign in"></label><label class="field">Message<textarea name="message" rows="4" required minlength="10" maxlength="5000" placeholder="What happened?"></textarea></label><button class="primary full">Send message</button><div class="error" id="gErr"></div></form>`);
     $('#guestForm').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget;try{const r=await api('/api/support/tickets',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(f)))});f.innerHTML=`<div class="sup-ok"><strong>Message received</strong><br>Reference <b>#${esc(r.ticket.ref||'')}</b>. ${esc(r.message)} Check your spam folder too.</div>`}catch(err){$('#gErr').textContent=err.message}};
   });
+})();
+
+/* ---------- v12: profile, legal, statements, tour, wake-up banner, cards, fees, admin extras ---------- */
+(function(){
+  const plainN=v=>{const n=Number(String(v==null?'':v).replace(/[^0-9.]/g,''));return Number.isFinite(n)?n:0};
+  const mi=el=>{try{window.__adminMoney&&window.__adminMoney.moneyInput(el)}catch{}};
+  const fmtLive=v=>window.__adminMoney?window.__adminMoney.fmtLive(v):v;
+  const dateOnly=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):'—';
+  const base=()=>typeof API_BASE_URL==='string'?API_BASE_URL:'';
+
+  /* Wake-up banner (Render free plan sleeps) */
+  (function(){
+    let done=false;const bar=document.createElement('div');bar.id='wakeBar';bar.setAttribute('role','status');bar.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#082b52;color:#fff;text-align:center;font-size:13px;padding:9px 12px;display:none';bar.textContent='Waking up the secure server… the first visit can take up to a minute.';document.body.appendChild(bar);
+    const t=setTimeout(()=>{if(!done)bar.style.display='block'},2500);
+    fetch(base()+'/api/health',{cache:'no-store'}).catch(()=>{}).finally(()=>{done=true;clearTimeout(t);bar.style.display='none'});
+  })();
+
+  /* Legal pages */
+  const LEGAL={
+    terms:['Terms & Conditions',`<p><b>Last updated December 2026.</b> These terms govern your use of Harborline digital banking.</p><h4>1. Your account</h4><p>You must give accurate details when you open an account and keep them up to date. You are responsible for keeping your password, transaction PIN and one-time codes private. Harborline will never ask for them.</p><h4>2. Using the service</h4><p>You agree not to use Harborline for unlawful activity, fraud or money laundering. We may delay, review, block or reverse transactions that look unusual, and we may freeze or close an account to protect you or us.</p><h4>3. Limits and fees</h4><p>Transfers are subject to daily and per-transaction limits and may carry fees shown before you confirm. We may change limits for security reasons.</p><h4>4. Mistakes and disputes</h4><p>Tell us as soon as you notice a payment you do not recognise. Contact support from Help &amp; support and we will investigate.</p><h4>5. Closing your account</h4><p>You can ask us to close your account at any time once your balance is cleared. We keep transaction records as required by law.</p><h4>6. Changes</h4><p>We may update these terms and will tell you in the app or by email before important changes take effect.</p>`],
+    privacy:['Privacy Notice',`<p><b>Last updated December 2026.</b> This notice explains what we collect and why.</p><h4>What we collect</h4><p>Details you give when opening an account (name, email, phone, address, date of birth, employment and source of funds), your transactions, and technical data such as device type and IP address used for security.</p><h4>How we use it</h4><p>To run your account, verify your identity, prevent fraud, send alerts and receipts you asked for, and meet legal obligations. We do not sell your personal data.</p><h4>Who sees it</h4><p>Only Harborline staff who need it to support you, and service providers that deliver email or hosting for us.</p><h4>Your choices</h4><p>You can update most details in Profile (changes are confirmed with a code sent by email), choose email alerts in Security, and ask us to close your account.</p><h4>Keeping it safe</h4><p>Passwords and PINs are stored as one-way hashes, sensitive secrets are encrypted, and sessions sign out automatically when idle.</p>`],
+    security:['Security tips',`<h4>Protect your account</h4><ul><li>Never share your password, PIN or one-time code with anyone, including staff.</li><li>Set your 4-digit transaction PIN and turn on fingerprint / Face ID or an authenticator app in Security.</li><li>Harborline emails never ask you to enter your password through a link.</li><li>Use a long, unique password.</li><li>Sign out on shared devices. We sign you out automatically after a few minutes of inactivity.</li><li>If a sign-in email was not you, tap <b>This wasn’t me</b> in the email to lock your account, then contact support.</li></ul>`]
+  };
+  function openLegal(k){openModal(LEGAL[k][0],'<div class="legal">'+LEGAL[k][1]+'</div>')}
+  window.openLegal=openLegal;
+  const ft=$('.footer');if(ft)ft.innerHTML='© 2026 Harborline. All rights reserved.<div class="foot-links"><a href="#" data-legal="terms">Terms</a> · <a href="#" data-legal="privacy">Privacy</a> · <a href="#" data-legal="security">Security tips</a></div>';
+  document.addEventListener('click',e=>{const a=e.target.closest('[data-legal],#termsLink,#privacyLink');if(!a)return;e.preventDefault();openLegal(a.dataset.legal||(a.id==='termsLink'?'terms':'privacy'))});
+
+  /* Profile page */
+  $('#customerNav [data-page=security]').insertAdjacentHTML('afterend','<button data-page="profile" type="button"><i>◔</i>Profile</button>');
+  $('#page-security').insertAdjacentHTML('afterend','<section id="page-profile" class="customer-page hidden"><div class="pagetitle"><h2>My profile</h2><p class="hint">The details you used to open your account. Any change is confirmed with a one-time code sent by email.</p></div><div id="profileBody"><div class="empty">Loading…</div></div></section>');
+  const OPT={employmentStatus:['Employed','Self-employed','Student','Retired','Unemployed'],sourceOfFunds:['Salary','Business income','Savings','Investments','Gift or inheritance','Other'],monthlyDeposits:['Under $1,000','$1,000 – $5,000','$5,000 – $20,000','Over $20,000'],accountPurpose:['Everyday banking','Savings','Business','Receiving payments','Other']};
+  const SECTIONS=[
+    ['contact','Contact details',[['email','Email address','email'],['phone','Phone number','tel']]],
+    ['address','Address',[['streetAddress','Street address'],['city','City'],['region','State / region'],['postalCode','Postal code'],['addressCountry','Address country'],['countryOfResidence','Country of residence']]],
+    ['finance','Financial profile',[['employmentStatus','Employment status','select'],['sourceOfFunds','Source of funds','select'],['monthlyDeposits','Expected monthly deposits','select'],['accountPurpose','Account purpose','select'],['taxResidence','Tax residence']]]
+  ];
+  let prof=null;
+  const initials=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+  async function loadProfile(){
+    try{const r=await api('/api/profile');prof=r;const p=r.profile;
+      const row=(label,val)=>'<div class="pf-row"><span>'+esc(label)+'</span><strong>'+(val?esc(val):'<em class="muted">Not provided</em>')+'</strong></div>';
+      $('#profileBody').innerHTML='<div class="prof-hero"><div class="prof-avatar">'+esc(initials(p.name))+'</div><div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.email)+'</div><div class="prof-chips"><span class="pill">Verified</span><span class="pill">Member since '+esc(new Date(p.memberSince).toLocaleDateString(undefined,{month:'long',year:'numeric'}))+'</span>'+(p.security.pinSet?'<span class="pill">PIN set</span>':'')+(p.security.totp?'<span class="pill">2FA on</span>':'')+'</div></div></div>'
+      +'<div class="card"><div class="card-head"><h2>Accounts</h2></div>'+(r.accounts.map(a=>'<div class="pf-row"><span>'+esc(a.accountType==='savings'?'Savings':'Checking')+(a.nickname?' · '+esc(a.nickname):'')+'</span><strong>'+esc(a.accountNumber)+'</strong></div>').join('')||'<div class="empty">No accounts yet.</div>')+'</div>'
+      +SECTIONS.map(([id,title,fields])=>'<div class="card"><div class="card-head"><h2>'+esc(title)+'</h2><button class="secondary small" data-edit-prof="'+id+'" type="button">✎ Edit</button></div>'+fields.map(([k,l])=>row(l,p[k])).join('')+'</div>').join('')
+      +'<div class="card"><div class="card-head"><h2>Identity</h2><span class="muted">🔒 Locked</span></div>'+row('Full name',p.name)+row('Date of birth',p.dateOfBirth?dateOnly(p.dateOfBirth):'')+row('Nationality',p.nationality)+row('Terms accepted',p.termsAcceptedAt?dateOnly(p.termsAcceptedAt):'')+'<p class="hint" style="margin-top:10px">To change your name, date of birth or nationality, message us from Help &amp; support with proof of identity.</p></div>'
+      +'<div class="card"><div class="card-head"><h2>Security</h2></div><div class="quick" style="justify-content:flex-start"><button class="secondary" data-page-go="security" type="button">Open security settings</button><button class="secondary" data-page-go="help" type="button">Contact support</button></div></div>';
+    }catch(e){$('#profileBody').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+  }
+  $('#profileBody').addEventListener('click',e=>{const g=e.target.closest('[data-page-go]');if(g)return showCustomerPage(g.dataset.pageGo);const b=e.target.closest('[data-edit-prof]');if(b)editSection(b.dataset.editProf)});
+  function fieldHtml([k,l,type],val){
+    if(type==='select'){const opts=OPT[k].slice();if(val&&!opts.includes(val))opts.unshift(val);return '<label class="field">'+esc(l)+'<select name="'+k+'">'+opts.map(o=>'<option '+(o===val?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>'}
+    return '<label class="field">'+esc(l)+'<input name="'+k+'" type="'+(type||'text')+'" value="'+esc(val||'')+'" '+(k==='phone'?'placeholder="+2348012345678" inputmode="tel"':'')+' maxlength="'+(k==='email'?254:160)+'"></label>';
+  }
+  function editSection(id){
+    const sec=SECTIONS.find(s=>s[0]===id),p=prof.profile;
+    openModal('Edit '+sec[1].toLowerCase(),'<form id="profForm" novalidate>'+sec[2].map(f=>fieldHtml(f,p[f[0]])).join('')+'<div class="notice-inline">🔒 We will email a 6-digit code to confirm'+(id==='contact'?' — to your new email if you change it':'')+'.</div><button class="primary full" id="profSend" type="submit">Continue</button><div class="error" id="profErr"></div></form>');
+    $('#profForm').onsubmit=async ev=>{
+      ev.preventDefault();const changes={};sec[2].forEach(([k])=>{const v=$('#profForm [name='+k+']').value.trim();if(v!==String(p[k]||''))changes[k]=v});
+      const err=$('#profErr');err.textContent='';
+      if(!Object.keys(changes).length)return err.textContent='You have not changed anything.';
+      const btn=$('#profSend');btn.disabled=true;
+      try{const r=await api('/api/profile/change',{method:'POST',body:JSON.stringify({changes})});codeStep(r,changes)}catch(e){err.textContent=e.message;btn.disabled=false}
+    };
+  }
+  function codeStep(r,changes){
+    openModal('Confirm with your code','<p class="hint">'+esc(r.message)+' It expires in 10 minutes.</p>'+(r.devOtp?'<div class="notice-inline">Email is not configured on this server. Your code is <b>'+esc(r.devOtp)+'</b>.</div>':'')+'<form id="codeForm" novalidate><label class="field">6-digit code<input id="pcCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="letter-spacing:6px;font-size:22px;text-align:center"></label><button class="primary full" id="pcOk" type="submit">Confirm change</button><div class="error" id="pcErr"></div><div class="quick"><button class="linklike" type="button" id="pcResend">Resend code</button></div></form>');
+    setTimeout(()=>{const c=$('#pcCode');if(c)c.focus()},50);
+    $('#pcCode').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)};
+    $('#codeForm').onsubmit=async ev=>{ev.preventDefault();const code=$('#pcCode').value;if(code.length!==6)return $('#pcErr').textContent='Enter the 6-digit code.';$('#pcOk').disabled=true;
+      try{const x=await api('/api/profile/change/verify',{method:'POST',body:JSON.stringify({code})});closeModal();toast(x.message);if(x.email&&state.user)state.user.email=x.email;loadProfile()}catch(e){$('#pcErr').textContent=e.message;$('#pcOk').disabled=false}};
+    $('#pcResend').onclick=async()=>{try{const x=await api('/api/profile/change',{method:'POST',body:JSON.stringify({changes})});$('#pcErr').textContent='';toast('New code sent.');if(x.devOtp)toast('Code: '+x.devOtp)}catch(e){$('#pcErr').textContent=e.message}};
+  }
+  const cn=$('#customerName');if(cn){cn.style.cursor='pointer';cn.title='Open profile';cn.onclick=()=>showCustomerPage('profile')}
+
+  /* Statements: month list */
+  const stPage=$('#page-statements');
+  if(stPage)stPage.insertAdjacentHTML('beforeend','<div class="card" id="monthStatements"><div class="card-head"><h2>Monthly statements</h2><span class="muted">Last 12 months, PDF</span></div><div id="monthList"></div></div>');
+  function renderMonths(){const accts=state.accounts||[];const host=$('#monthList');if(!host)return;if(!accts.length){host.innerHTML='<div class="empty">No accounts yet.</div>';return}
+    const now=new Date();let html='';
+    for(let i=0;i<12;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-i,1));const start=d.toISOString().slice(0,10);const end=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).toISOString().slice(0,10);const label=d.toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+      html+='<div class="account-line"><span><strong>'+esc(label)+'</strong>'+(i===0?'<small class="muted" style="display:block">Month to date</small>':'')+'</span><span class="dir-actions">'+accts.map(a=>'<a class="secondary small" style="text-decoration:none;padding:7px 12px;border-radius:9px" href="'+base()+'/api/statement/pdf?accountId='+esc(a.id)+'&start='+start+'&end='+end+'" target="_blank" rel="noopener">'+esc(a.accountType==='savings'?'Savings':'Checking')+' PDF</a>').join('')+'</span></div>'}
+    host.innerHTML=html}
+
+  /* Notifications: mark all read */
+  const nl=$('#notificationList');if(nl){const h=nl.parentElement.querySelector('.card-head,.panel-head,h2,h3');if(h)h.insertAdjacentHTML('afterend','<button class="text-button" id="readAllNotes" type="button">Mark all read</button>');else nl.insertAdjacentHTML('beforebegin','<button class="text-button" id="readAllNotes" type="button">Mark all read</button>')}
+  document.addEventListener('click',async e=>{if(!e.target.closest('#readAllNotes'))return;try{await api('/api/notifications/read-all',{method:'POST',body:'{}'});toast('All notifications marked as read.');refreshCustomer().catch(()=>{})}catch(err){toast(err.message)}});
+
+  /* Cards: details + monthly limit */
+  const _rcards=renderCards;
+  renderCards=function(){_rcards.apply(this,arguments);try{$$('#cardsList [data-card-toggle]').forEach(b=>{const type=b.dataset.cardToggle,card=(state.cards||[]).find(c=>c.cardType===type)||{};const line=b.closest('.account-line');if(!line||(line.nextElementSibling&&line.nextElementSibling.classList.contains('card-tools')))return;
+    line.insertAdjacentHTML('afterend','<div class="card-tools"><button class="secondary small" data-card-reveal="'+esc(type)+'" type="button">👁 Show card details</button><button class="secondary small" data-card-limit="'+esc(type)+'" type="button">'+(card.monthlyLimit?'Limit $'+esc(fm(card.monthlyLimit))+'/mo':'Set spending limit')+'</button></div>')})}catch{}};
+  $('#cardsList').addEventListener('click',async e=>{
+    const r=e.target.closest('[data-card-reveal]'),l=e.target.closest('[data-card-limit]');
+    if(r){try{const x=await api('/api/cards/'+r.dataset.cardReveal+'/reveal',{method:'POST',body:'{}'});const c=x.card;openModal('Card details','<article class="bank-card"><div class="eyebrow">Harborline '+esc(c.type)+' card</div><div class="card-number" style="letter-spacing:2px">'+esc(c.number)+'</div><div class="card-bottom"><span>'+esc(state.user.name||'')+'</span><span>EXP '+esc(c.expiry)+' · CVV '+esc(c.cvv)+'</span></div></article><p class="hint">Keep these private. This window clears when you close it.</p><button class="secondary full" id="cardCopy" type="button">Copy card number</button>');$('#cardCopy').onclick=async()=>{try{await navigator.clipboard.writeText(c.number.replace(/\s/g,''));toast('Card number copied.')}catch{toast('Copy not available.')}};const bg=$('#modalBg');const o=new MutationObserver(()=>{if(bg.classList.contains('hidden')){o.disconnect();$('#modalContent').innerHTML=''}});o.observe(bg,{attributes:true,attributeFilter:['class']})}catch(err){if(err&&err.message&&err.code!=='PIN_CANCELLED')toast(err.message)}}
+    if(l){const type=l.dataset.cardLimit,card=(state.cards||[]).find(c=>c.cardType===type)||{};openModal('Monthly spending limit','<p class="hint">Purchases on this card are declined once you pass this amount in a month. Leave empty for no limit.</p><label class="field">Limit (USD)<input id="cardLim" inputmode="decimal" value="'+esc(card.monthlyLimit?fmtLive(card.monthlyLimit):'')+'" placeholder="No limit"></label><button class="primary full" id="cardLimSave" type="button">Save limit</button><div class="error" id="cardLimErr"></div>');mi($('#cardLim'));$('#cardLimSave').onclick=async()=>{try{const v=plainN($('#cardLim').value);const x=await api('/api/cards/'+type+'/limit',{method:'PATCH',body:JSON.stringify({limit:v?String(v):''})});closeModal();toast(x.message);refreshCustomer().catch(()=>{})}catch(err){$('#cardLimErr').textContent=err.message}}}
+  });
+
+  /* Rates & fees notes */
+  window.__loadRates=function(){api('/api/rates').then(r=>{
+    if(!$('#savApyNote')){const sv=$('#page-savings .pagetitle,#page-savings h2');if(sv)sv.insertAdjacentHTML('afterend','<div class="notice-inline" id="savApyNote" style="margin:0 0 12px">💰 Savings accounts earn <b>'+esc(r.savingsApy)+'% APY</b>, credited monthly.</div>')}
+    const f=r.fees||{},c=f.checking||{},s=f.savings||{};const txt=o=>[o.flat?'$'+fm(String(o.flat)):'',o.percent?o.percent+'%':''].filter(Boolean).join(' + ');
+    if((txt(c)||txt(s))&&!$('#feeNote')){const form=$('#transferForm');if(form)form.insertAdjacentHTML('afterbegin','<div class="notice-inline" id="feeNote" style="margin-bottom:10px">Transfer fee: '+(txt(c)?'checking '+txt(c):'')+(txt(c)&&txt(s)?' · ':'')+(txt(s)?'savings '+txt(s):'')+'.</div>')}
+  }).catch(()=>{})};
+
+  /* Welcome tour */
+  const TOUR=[['Welcome to Harborline','Your money, cards, savings and bills in one place. Here is a quick look around.'],['Send money safely','Open Send money, type a 10-digit account number and the name appears so you can confirm. You approve with your PIN.'],['Lock it down','Set your transaction PIN and turn on fingerprint or an authenticator app in Security.'],['Stay in control','Set budgets in Spending insights, a card limit in Cards, and message us any time from Help & support.']];
+  function startTour(){let i=0;const ov=document.createElement('div');ov.id='tour';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');document.body.appendChild(ov);
+    const end=()=>{ov.remove();try{localStorage.setItem('hl_tour_done','1')}catch{}};
+    const draw=()=>{ov.innerHTML='<div class="tour-card"><div class="tour-dots">'+TOUR.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div><h3>'+esc(TOUR[i][0])+'</h3><p>'+esc(TOUR[i][1])+'</p><div class="quick"><button class="linklike" id="tourSkip" type="button">Skip</button><button class="primary" id="tourNext" type="button">'+(i===TOUR.length-1?'Get started':'Next')+'</button></div></div>';
+      $('#tourSkip').onclick=end;$('#tourNext').onclick=()=>{if(i===TOUR.length-1)return end();i++;draw()}};
+    draw()}
+  let tourChecked=false;
+  const poll=setInterval(()=>{const cv=$('#customerView');if(state.user&&state.user.role==='customer'&&cv&&!cv.classList.contains('hidden')){clearInterval(poll);try{renderMonths()}catch{}window.__loadRates();if(!tourChecked){tourChecked=true;let done=false;try{done=localStorage.getItem('hl_tour_done')==='1'}catch{}if(!done)setTimeout(startTour,700)}}},600);
+  const _rc12=refreshCustomer;refreshCustomer=async function(){const out=await _rc12.apply(this,arguments);try{renderMonths()}catch{}return out};
+  const _scp12=showCustomerPage;showCustomerPage=function(name){const r=_scp12.apply(this,arguments);if(name==='profile')loadProfile();if(name==='statements')renderMonths();return r};
+
+  /* Admin: backup, failed sign-ins, fees, interest */
+  const dash=$('#admin-page-dashboard');
+  if(dash){
+    dash.insertAdjacentHTML('beforeend','<div class="dash-two" style="margin-top:14px"><div class="card"><div class="card-head"><div><h2>Failed sign-ins</h2><span class="muted" id="flSummary">Last 24 hours</span></div><button class="secondary small" id="flRefresh" type="button">↻</button></div><div id="flBody"></div></div><div class="card"><h2>Transfer fees &amp; interest</h2><p class="hint">Fees are charged to the sender on top of the amount for instant transfers. 0 means free.</p><div class="lim-grid"><label class="field">Checking · flat ($)<input id="feeCF" inputmode="decimal"></label><label class="field">Checking · percent (%)<input id="feeCP" inputmode="decimal"></label><label class="field">Savings · flat ($)<input id="feeSF" inputmode="decimal"></label><label class="field">Savings · percent (%)<input id="feeSP" inputmode="decimal"></label></div><div class="quick" style="justify-content:flex-start"><button class="primary" id="feeSave" type="button">Save fees</button><button class="secondary" id="intRun" type="button">％ Credit savings interest</button><button class="secondary" id="bkDown" type="button">⬇ Full backup (JSON)</button></div><p class="hint" id="feeApy" style="margin-top:8px"></p></div></div>');
+    async function loadFailed(){try{const r=await api('/api/admin/security/failed-logins');$('#flSummary').textContent=r.totals.failed24h+' failed · '+r.totals.success24h+' successful (24 h)';
+      const rows=r.byEmail.map(x=>'<div class="account-line"><span><strong>'+esc(x.email)+'</strong><small class="muted" style="display:block">'+x.ips+' IP'+(x.ips===1?'':'s')+'</small></span><strong style="color:var(--red)">'+x.count+'×</strong></div>').join('');
+      const ips=r.byIp.slice(0,5).map(x=>'<div class="account-line"><span>'+esc(x.ip)+'<small class="muted" style="display:block">'+x.emails+' account'+(x.emails===1?'':'s')+' tried</small></span><strong>'+x.count+'×</strong></div>').join('');
+      $('#flBody').innerHTML=rows?'<div class="muted" style="margin:6px 0">By account</div>'+rows+'<div class="muted" style="margin:10px 0 6px">By IP address</div>'+ips:'<div class="empty">No failed sign-ins in the last 24 hours.</div>'}catch(e){$('#flBody').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+    async function loadFees(){try{const r=await api('/api/admin/fees');const f=r.fees;[['#feeCF',f.checking.flat],['#feeCP',f.checking.percent],['#feeSF',f.savings.flat],['#feeSP',f.savings.percent]].forEach(([s,v])=>{$(s).value=v});$('#feeApy').textContent='Savings interest rate: '+r.savingsApy+'% APY (set SAVINGS_APY on Render to change).'}catch{}}
+    $('#flRefresh').onclick=loadFailed;
+    $('#feeSave').onclick=async()=>{const r=await window.__reasonDialog({title:'Save transfer fees',intro:'New fees apply to every customer transfer from now on.',confirm:'Save fees',presets:['Pricing update','Introductory pricing ended']});if(!r)return;try{const x=await api('/api/admin/fees',{method:'POST',body:JSON.stringify({reason:r.reason,fees:{checking:{flat:$('#feeCF').value,percent:$('#feeCP').value},savings:{flat:$('#feeSF').value,percent:$('#feeSP').value}}})});closeModal();toast(x.message)}catch(e){const er=$('#amErr');if(er)er.textContent=e.message;else toast(e.message)}};
+    $('#bkDown').onclick=()=>{window.open(base()+'/api/admin/backup','_blank')};
+    $('#intRun').onclick=async()=>{const r=await window.__reasonDialog({title:'Credit savings interest',intro:'Adds this month’s interest to every savings account that has not received it yet.',confirm:'Credit interest',presets:['Monthly interest run']});if(!r)return;try{const x=await api('/api/admin/interest/run',{method:'POST',body:JSON.stringify({reason:r.reason})});closeModal();toast(x.message)}catch(err){const er=$('#amErr');if(er)er.textContent=err.message;else toast(err.message)}};
+    const _sap12=showAdminPage;showAdminPage=function(name){const r=_sap12.apply(this,arguments);if(name==='dashboard'){loadFailed();loadFees()}return r};
+  }
 })();
 </script></body></html>

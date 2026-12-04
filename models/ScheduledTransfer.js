@@ -11,6 +11,7 @@ const schema = new mongoose.Schema({
   repeat: { type: String, enum: ['none', 'weekly', 'monthly'], default: 'none' },
   status: { type: String, enum: ['scheduled', 'processing', 'completed', 'failed', 'canceled'], default: 'scheduled', index: true },
   processingAt: Date,
+  remindedAt: Date,
   failureReason: { type: String, maxlength: 160 }
 }, { timestamps: true });
 

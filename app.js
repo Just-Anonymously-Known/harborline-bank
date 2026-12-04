@@ -11,7 +11,7 @@ const supportRoutes = require('./routes/supportRoutes');
 const { apiLimiter } = require('./middleware/rateLimiters');
 const { attachCsrfRoutes, requireSameOriginAndCsrf } = require('./middleware/csrfProtection');
 const { isAllowedOrigin } = require('./utils/origins');
-const { processDueTransfers } = require('./services/scheduledTransferService');
+const { backgroundJobs } = require('./services/scheduledTransferService');
 
 function createApp() {
   const app = express();
@@ -73,7 +73,7 @@ function createApp() {
   app.get('/api/csrf', attachCsrfRoutes);
   app.use(requireSameOriginAndCsrf);
   app.use('/api', apiLimiter);
-  app.use('/api', (req, res, next) => { processDueTransfers().catch(error => console.error('Scheduled transfer processing failed:', error)); next(); });
+  app.use('/api', (req, res, next) => { backgroundJobs().catch(error => console.error('Background jobs failed:', error)); next(); });
   app.use('/api', authRoutes);
   app.use('/api', supportRoutes);
   app.use('/api', customerRoutes);

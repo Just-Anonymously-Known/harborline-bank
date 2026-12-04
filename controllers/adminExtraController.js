@@ -258,4 +258,37 @@ async function purgeDemo(req, res) {
   res.json({ message: `${ids.length} demo customer${ids.length === 1 ? '' : 's'} removed.` });
 }
 
-module.exports = { dashboard, alertsList, customerProfile, addNote, setTags, exportCustomers, exportTransactions, bulkFund, createDemo, purgeDemo };
+async function failedLogins(req, res) {
+  const LoginAttempt = require('../models/LoginAttempt');
+  const since = new Date(Date.now() - DAY);
+  const [failed, success, byEmail, byIp] = await Promise.all([
+    LoginAttempt.countDocuments({ success: false, createdAt: { $gte: since } }),
+    LoginAttempt.countDocuments({ success: true, createdAt: { $gte: since } }),
+    LoginAttempt.aggregate([{ $match: { success: false, createdAt: { $gte: since } } }, { $group: { _id: '$email', count: { $sum: 1 }, ips: { $addToSet: '$ip' } } }, { $sort: { count: -1 } }, { $limit: 10 }]),
+    LoginAttempt.aggregate([{ $match: { success: false, createdAt: { $gte: since } } }, { $group: { _id: '$ip', count: { $sum: 1 }, emails: { $addToSet: '$email' } } }, { $sort: { count: -1 } }, { $limit: 10 }])
+  ]);
+  res.json({ totals: { failed24h: failed, success24h: success }, byEmail: byEmail.map(r => ({ email: r._id || 'unknown', count: r.count, ips: r.ips.length })), byIp: byIp.map(r => ({ ip: r._id || 'unknown', count: r.count, emails: r.emails.length })) });
+}
+async function getFeeSettings(req, res) { res.json({ fees: await require('../services/feeService').getFees(true), savingsApy: require('../services/interestService').apy() }); }
+async function setFeeSettings(req, res) {
+  const fees = await require('../services/feeService').saveFees(req.body.fees);
+  await recordAdminAction(req, 'set_fees', 'fees', fees);
+  res.json({ message: 'Transfer fees saved.', fees });
+}
+async function runInterest(req, res) {
+  const r = await require('../services/interestService').creditMonthlyInterest({ limit: 500 });
+  await recordAdminAction(req, 'run_interest', r.month, r);
+  res.json({ message: 'Interest for ' + r.month + ' credited to ' + r.credited + ' savings account' + (r.credited === 1 ? '' : 's') + '.', ...r });
+}
+async function backup(req, res) {
+  const models = { users: User, accounts: Account, ledger: LedgerEntry, tickets: SupportTicket, international: InternationalTransfer };
+  const out = { exportedAt: new Date().toISOString() };
+  out.users = await User.find({}).select('-passwordHash -otpHash -otpPrevHashes -txPinHash -totpSecretEnc -totpPendingEnc -backupCodeHashes -pendingChangeHash').lean();
+  for (const k of ['accounts', 'ledger', 'tickets', 'international']) out[k] = await models[k].find({}).lean();
+  await recordAdminAction(req, 'download_backup', 'backup', { users: out.users.length });
+  res.set('Content-Type', 'application/json');
+  res.set('Content-Disposition', 'attachment; filename="harborline-backup-' + new Date().toISOString().slice(0, 10) + '.json"');
+  res.send(JSON.stringify(out));
+}
+
+module.exports = { failedLogins, getFeeSettings, setFeeSettings, runInterest, backup, dashboard, alertsList, customerProfile, addNote, setTags, exportCustomers, exportTransactions, bulkFund, createDemo, purgeDemo };

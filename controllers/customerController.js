@@ -13,6 +13,7 @@ const { cents, money, fmtMoney, DEFAULT_DAILY_LIMIT_CENTS } = require('../utils/
 const { safeUser } = require('../utils/identity');
 const { statementHtml } = require('../services/statementService');
 const ScheduledTransfer = require('../models/ScheduledTransfer');
+const { getFees, feeCents } = require('../services/feeService');
 const { processDueTransfers } = require('../services/scheduledTransferService');
 const TransferReview = require('../models/TransferReview');
 const { generateReceipt, queueEntryAlert } = require('../services/fundingReceiptService');
@@ -197,7 +198,7 @@ async function transfer(req, res) {
     return res.status(400).json({ error: 'Enter a valid 10-digit recipient account and amount up to $10,000,000.' });
   }
   const dbSession = await mongoose.startSession();
-  let newBalance, recipientName, recipientId, outEntryId, inEntryId, fromLabel, fromNumber, toNumber, createdAt, reviewPending = false;
+  let fee = 0, newBalance, recipientName, recipientId, outEntryId, inEntryId, fromLabel, fromNumber, toNumber, createdAt, reviewPending = false;
   try {
     await dbSession.withTransaction(async () => {
       const sender = await Account.findOne(req.body.fromAccountId
@@ -213,7 +214,8 @@ async function transfer(req, res) {
       const byId = new Map(locked.map(account => [String(account._id), account]));
       const from = byId.get(String(sender._id)), to = byId.get(String(recipient._id));
       if (!from || !to) throw Object.assign(new Error('Account is unavailable.'), { status: 400 });
-      if (from.balanceCents < amount) throw Object.assign(new Error('Insufficient funds for this transfer.'), { status: 400 });
+      fee = feeCents(await getFees(), from.accountType, amount);
+      if (from.balanceCents < amount + fee) throw Object.assign(new Error(fee ? 'Insufficient funds. This transfer needs $' + fmtMoney(amount + fee) + ' including the $' + fmtMoney(fee) + ' fee.' : 'Insufficient funds for this transfer.'), { status: 400 });
       recipientName = recipientUser.name;
       const user = await User.findById(req.session.user.id).session(dbSession);
       const dailyLimit = user.dailyTransferLimitCents || DEFAULT_DAILY_LIMIT_CENTS;
@@ -235,7 +237,7 @@ async function transfer(req, res) {
         return;
       }
       const senderUser = await User.findById(from.userId).session(dbSession);
-      from.balanceCents -= amount;
+      from.balanceCents -= amount + fee;
       to.balanceCents += amount;
       newBalance = from.balanceCents;
       fromLabel = from.nickname || (from.accountType === 'savings' ? 'Savings' : 'Checking'); fromNumber = from.accountNumber; toNumber = to.accountNumber;
@@ -245,9 +247,10 @@ async function transfer(req, res) {
       await to.save({ session: dbSession });
       const transferGroup = crypto.randomUUID();
       const created = await LedgerEntry.create([
-        { transferGroup, accountId: from._id, counterpartyAccountId: to._id, counterpartyName: recipientUser.name, kind: 'transfer_out', amountCents: amount, balanceAfterCents: from.balanceCents, description: memo, category },
+        { transferGroup, accountId: from._id, counterpartyAccountId: to._id, counterpartyName: recipientUser.name, kind: 'transfer_out', amountCents: amount, balanceAfterCents: from.balanceCents + fee, description: memo, category },
         { transferGroup, accountId: to._id, counterpartyAccountId: from._id, counterpartyName: senderUser?.name || 'Harborline customer', kind: 'transfer_in', amountCents: amount, balanceAfterCents: to.balanceCents, description: memo, category }
       ], { session: dbSession, ordered: true });
+      if (fee) await LedgerEntry.create([{ transferGroup, accountId: from._id, kind: 'fee', amountCents: fee, balanceAfterCents: from.balanceCents, description: 'Transfer fee', category: 'Other' }], { session: dbSession });
       outEntryId = created[0]._id; inEntryId = created[1]._id; createdAt = created[0].createdAt;
       await notify(user._id, 'Transfer sent', `$${fmtMoney(amount)} sent to ${recipientUser.name}.`, dbSession);
       await notify(recipientUser._id, 'Transfer received', `$${fmtMoney(amount)} received from ${senderUser?.name || 'a Harborline customer'}.`, dbSession);
@@ -266,7 +269,7 @@ async function transfer(req, res) {
       status: 'completed', id: String(outEntryId), reference: String(outEntryId).slice(-8).toUpperCase(),
       amount: money(amount), recipient: recipientName, recipientAccount: maskAccount(toNumber),
       fromAccount: `${fromLabel} ${maskAccount(fromNumber)}`, reason: memo, category,
-      balanceAfter: money(newBalance), createdAt
+      balanceAfter: money(newBalance), fee: money(fee), createdAt
     }
   });
 }

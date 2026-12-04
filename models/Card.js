@@ -7,6 +7,7 @@ const cardSchema = new mongoose.Schema({
   status: { type: String, enum: ['active', 'locked'], default: 'active' },
   creditLimitCents: { type: Number, default: 0 },
   balanceCents: { type: Number, default: 0 },
+  monthlyLimitCents: { type: Number, default: 0, min: 0 },
   rewardsPoints: { type: Number, default: 0 }
 }, { timestamps: true });
 cardSchema.index({ userId: 1, cardType: 1 }, { unique: true });

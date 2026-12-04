@@ -218,3 +218,14 @@ The chatbot answers common navigation and banking questions. It does not access 
 - Tickets get a reference (#XXXXXXXX), a priority (high for complaints, account access, security and transfer issues), a progress bar, and a "New reply" flag with a badge on Help & support.
 - Chat assistant has quick-question chips. Signed-out visitors can use "Need help? Contact support" on the sign-in screen.
 - Admin inbox: filters (Active/Open/In progress/High priority/Resolved/All), search, quick-reply templates, Reply, Reply & resolve, Reopen.
+
+## v12: profile, cards, fees, interest, tools
+
+- **Profile** (customer): shows the details used at sign-up. Email, phone, address and financial profile can be edited; every change needs a 6-digit code emailed (to the new address when the email changes), valid 10 minutes, 5 tries. Name, date of birth and nationality are locked (contact support). Change notices go to the old and new email.
+- **Cards**: Show card details (PIN required; number/CVV are derived on demand, never stored) and a monthly spending limit.
+- **Fees**: Admin → Dashboard → Transfer fees (owner only, audited). Applies to instant transfers only.
+- **Savings interest**: set `SAVINGS_INTEREST=on` and optionally `SAVINGS_APY` (default 4). Admin can also run it manually. Runs at most once per account per month.
+- **Reminders**: email + notification ~26h before a scheduled transfer.
+- **Failed sign-ins** report and **JSON backup** download (owner) on the admin dashboard. Backups exclude passwords, PINs and secrets. Also enable Atlas backups.
+- **Free Render plan**: no cron; jobs run on API requests. A wake-up banner shows while the server starts. Point an uptime pinger (e.g. UptimeRobot) at `/api/health` to reduce cold starts.
+- Other env: `MONTHLY_STATEMENTS=on`, `LOGIN_ALERTS=off`, `REFERRAL_BONUS`, `ALERT_LARGE_TRANSFER`.
