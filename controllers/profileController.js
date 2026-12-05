@@ -54,6 +54,7 @@ function validate(changes, user) {
 async function requestChange(req, res) {
   const user = await User.findById(req.session.user.id).select('+pendingChangeSentAt');
   if (!user) return res.status(404).json({ error: 'Profile not found.' });
+  if (user.isDemo) return res.status(400).json({ error: 'Profile changes are turned off in the demo.' });
   const changes = validate(req.body?.changes, user);
   if (!Object.keys(changes).length) return res.status(400).json({ error: 'You have not changed anything.' });
   if (changes.email && await User.exists({ email: changes.email, _id: { $ne: user._id } })) return res.status(409).json({ error: 'That email address is already used by another account.' });

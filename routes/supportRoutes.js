@@ -6,6 +6,7 @@ const router=express.Router();
 router.post('/support/tickets',supportLimiter,controller.createTicket);
 router.post('/support/tickets/:id/reply',requireAuth,supportLimiter,controller.replyMine);
 router.get('/support/tickets',requireAuth,controller.listMine);
+router.post('/recovery',supportLimiter,require('../controllers/recoveryController').request);
 router.post('/assistant/chat',supportLimiter,controller.chat);
 router.get('/admin/support/tickets',requireAuth,requireAdmin,requirePermission('owner','operations'),controller.listAdmin);
 router.post('/admin/support/tickets/:id/reply',requireAuth,requireAdmin,requirePermission('owner','operations'),requireAuditReason,controller.replyAdmin);

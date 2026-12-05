@@ -4,7 +4,7 @@ const CardTransaction = require('../models/CardTransaction');
 const Card = require('../models/Card');
 const { money } = require('../utils/finance');
 
-const IN_KINDS = ['funding', 'transfer_in', 'international_refund'];
+const IN_KINDS = ['funding', 'transfer_in', 'international_refund', 'loan_disbursement'];
 const OUT_KINDS = ['transfer_out', 'card_purchase', 'international_out', 'bill_payment'];
 const label = d => d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
 const key = d => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;

@@ -4,8 +4,8 @@ const User = require('../models/User');
 const LedgerEntry = require('../models/LedgerEntry');
 const { fmtMoney } = require('../utils/finance');
 
-const CREDIT = new Set(['funding', 'transfer_in', 'goal_withdrawal', 'international_refund']);
-const KIND = { funding: 'Deposit', transfer_in: 'Transfer in', transfer_out: 'Transfer out', goal_contribution: 'Savings', goal_withdrawal: 'Savings', card_purchase: 'Card', card_payment: 'Card payment', international_out: 'International', international_refund: 'Refund', bill_payment: 'Bill payment' };
+const CREDIT = new Set(['funding', 'transfer_in', 'goal_withdrawal', 'international_refund', 'loan_disbursement', 'deposit_return', 'fx_convert_in', 'voucher_redeem']);
+const KIND = { loan_disbursement: 'Loan', loan_repayment: 'Loan repayment', deposit_lock: 'Fixed deposit', deposit_return: 'Fixed deposit', fx_convert_out: 'Currency', fx_convert_in: 'Currency', voucher_purchase: 'Voucher', voucher_redeem: 'Voucher', funding: 'Deposit', transfer_in: 'Transfer in', transfer_out: 'Transfer out', goal_contribution: 'Savings', goal_withdrawal: 'Savings', card_purchase: 'Card', card_payment: 'Card payment', international_out: 'International', international_refund: 'Refund', bill_payment: 'Bill payment' };
 
 function range(query) {
   const end = query.end ? new Date(query.end + 'T23:59:59.999Z') : new Date();

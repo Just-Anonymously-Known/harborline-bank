@@ -5,4 +5,18 @@ function notify(userId, title, message, session) {
   return session ? Notification.create([item], { session }) : Notification.create(item);
 }
 
-module.exports = { notify };
+// Tell the customer when a single payment is at or above the amount they chose in Settings.
+async function spendingAlert(userId, amountCents, label) {
+  try {
+    const User = require('../models/User');
+    const user = await User.findById(userId).select('settings transactionAlerts email isDemo').lean();
+    const limit = user?.settings?.spendAlertCents || 0;
+    if (!limit || amountCents < limit) return;
+    const { fmtMoney } = require('../utils/finance');
+    const msg = '$' + fmtMoney(amountCents) + ' - ' + label + '. This is above your alert amount of $' + fmtMoney(limit) + '.';
+    await notify(userId, 'Large payment alert', msg);
+    if (user.transactionAlerts !== false) await require('./emailAlertService').sendTransactionAlert(userId, 'Large payment alert', msg);
+  } catch (e) { console.error('spending alert', e.message); }
+}
+
+module.exports = { notify, spendingAlert };

@@ -50,6 +50,15 @@ async function contribute(req, res) {
   res.json({ message: 'Contribution added.', saved: money(saved) });
 }
 
+async function setAuto(req, res) {
+  const every = ['weekly', 'monthly'].includes(req.body.every) ? req.body.every : '';
+  const amount = every ? cents(req.body.amount) : 0;
+  if (every && !amount) return res.status(400).json({ error: 'Enter the amount to save each time.' });
+  const goal = await SavingsGoal.findOneAndUpdate({ _id: String(req.params.id), userId: req.session.user.id, status: 'active' }, { $set: { autoCents: amount, autoEvery: every, nextAutoAt: every ? require('../services/automationService').nextDate(new Date(), every) : undefined } }, { new: true });
+  if (!goal) return res.status(404).json({ error: 'Active goal not found.' });
+  res.json({ message: every ? 'Auto-save on: $' + money(amount) + ' ' + every + '.' : 'Auto-save turned off.' });
+}
+
 async function withdraw(req, res) {
   const amount = cents(req.body.amount);
   if (!amount) return res.status(400).json({ error: 'Enter a valid withdrawal amount.' });
@@ -79,4 +88,4 @@ async function withdraw(req, res) {
   res.json({ message: 'Funds moved back to checking.', saved: money(saved) });
 }
 
-module.exports = { listGoals, createGoal, contribute, withdraw };
+module.exports = { listGoals, createGoal, contribute, withdraw, setAuto };

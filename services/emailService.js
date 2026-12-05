@@ -48,6 +48,7 @@ const mailer = useBrevo ? { brevo: true } : process.env.SMTP_HOST ? nodemailer.c
 }) : null;
 
 async function sendMail({ to, subject, text, html, attachments }) {
+  if (/@harborline\.demo$/i.test(String(to || ''))) return { localOnly: true, accepted: [to], rejected: [] };
   if (!mailer) {
     if (process.env.NODE_ENV === 'production') throw new Error('Email delivery is not configured.');
     console.log(`[LOCAL MAIL] to=${to} subject=${subject}\n${text}`);

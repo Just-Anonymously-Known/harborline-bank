@@ -27,4 +27,9 @@ const supportLimiter = rateLimit({
   message: { error: 'Too many support messages. Please try again later.' }
 });
 
-module.exports = { apiLimiter, emailLimiter, otpLimiter, lookupLimiter, supportLimiter };
+const demoLimiter = rateLimit({
+  ...shared, windowMs: 60 * 60 * 1000, limit: 6,
+  message: { error: 'Too many demo sessions from this network. Please try again later.' }
+});
+
+module.exports = { demoLimiter, apiLimiter, emailLimiter, otpLimiter, lookupLimiter, supportLimiter };

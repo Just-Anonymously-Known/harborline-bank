@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;margin:0;background:#f3f6f8;color:#142b40}@media(prefers-color-scheme:dark){body{background:#0b1620;color:#e3edf5}pre,code{background:#14263a!important}}main{max-width:780px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px}h2{margin-top:30px;font-size:20px}pre{background:#e8eef3;padding:12px;border-radius:10px;overflow:auto;font-size:13px}code{background:#e8eef3;padding:1px 5px;border-radius:5px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8884;padding:6px;text-align:left;vertical-align:top}.ok{color:#1a9d55}.bad{color:#d33}</style><title>Harborline status</title></head><body><main>
+<h1>Harborline status</h1><p id="sum">Checking…</p><div id="notice"></div><table id="rows"></table><p style="color:#889" id="when"></p>
+<p><a href="/">Back to Harborline</a> · <a href="/docs.html">API docs</a></p>
+<script>
+(async()=>{const sum=document.getElementById('sum');
+ try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+  sum.innerHTML=d.ok?'<b class="ok">All systems working</b>':'<b class="bad">Some services need attention</b>';
+  if(d.notice){const n=document.getElementById('notice');n.innerHTML='<h2></h2><p></p>';n.firstChild.textContent=d.notice.title||'Notice';n.lastChild.textContent=d.notice.message||''}
+  document.getElementById('rows').innerHTML=d.components.map(c=>'<tr><td>'+c.name.replace(/[<>&]/g,'')+'</td><td class="'+(c.ok?'ok':'bad')+'">'+(c.ok?'Working':'Problem')+'</td></tr>').join('');
+  document.getElementById('when').textContent='Checked '+new Date(d.checkedAt).toLocaleString()+' · server up for '+Math.round(d.uptimeSeconds/60)+' min (the free plan sleeps when idle and wakes on the first visit)'
+ }catch(e){sum.innerHTML='<b class="bad">We could not reach the server. It may be waking up: try again in a minute.</b>'}})();
+</script></main></body></html>

@@ -49,6 +49,7 @@ function createApp() {
     imgSrc: ["'self'", 'data:'],
     connectSrc: ["'self'", 'https://harborline-bank.onrender.com']
   } } }));
+  app.use('/api/kyc', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '20kb' }));
   app.use(session({
     store: MongoStore.create({
@@ -70,6 +71,16 @@ function createApp() {
   // Account data must never be cached by the browser or a CDN.
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); res.vary('Cookie'); next(); });
 
+  // Public API for developers (Bearer key, no cookies, no CSRF) and the public status check.
+  const dev = require('./controllers/developerController');
+  const { requireApiKey, apiKeyLimiter } = require('./middleware/apiKeyAuth');
+  const v1 = express.Router();
+  v1.use(apiKeyLimiter, requireApiKey);
+  v1.get('/me', dev.me); v1.get('/transactions', dev.transactions);
+  v1.get('/payment-links', dev.listLinks); v1.post('/payment-links', dev.createLink); v1.get('/payment-links/:slug', dev.getLink);
+  app.use('/api/v1', v1);
+  app.get('/api/status', require('./controllers/opsController').status);
+
   app.get('/api/csrf', attachCsrfRoutes);
   app.use(requireSameOriginAndCsrf);
   app.use('/api', apiLimiter);
@@ -81,7 +92,9 @@ function createApp() {
   app.use('/api/maintenance', maintenanceRoutes);
   app.use('/api', (err, req, res, next) => {
     console.error(err);
+    if ((err.status || 500) >= 500) { try { require('./models/ErrorLog').create({ message: String(err.message).slice(0, 500), stack: String(err.stack || '').slice(0, 2000), method: req.method, path: String(req.originalUrl || '').split('?')[0].slice(0, 200), status: err.status || 500, userId: /^[a-f0-9]{24}$/.test(String(req.session?.user?.id)) ? req.session.user.id : undefined }).catch(() => {}); } catch (e) { /* logging must never break a response */ } }
     if (res.headersSent) return next(err);
+    if (err.name === 'CastError') { err.status = 400; err.message = 'That request was not valid.'; }
     const safe = err.code === 'EMAIL_DELIVERY' || (err.status && err.status < 500 && err.expose !== false);
     res.status(err.status || 500).json({ error: safe ? err.message : 'Something went wrong. Please try again.' });
   });

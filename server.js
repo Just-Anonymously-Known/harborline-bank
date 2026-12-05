@@ -8,7 +8,9 @@ const { isStrongPassword } = require('./utils/identity');
 
 const port = Number(process.env.PORT || 3000);
 
-process.on('unhandledRejection', reason => console.error('Unhandled promise rejection:', reason));
+const logCrash = (kind, e) => { console.error(kind, e); try { require('./models/ErrorLog').create({ message: kind + ': ' + String(e && e.message || e).slice(0, 450), stack: String(e && e.stack || '').slice(0, 2000), status: 500 }).catch(() => {}); } catch (x) { /* ignore */ } };
+process.on('unhandledRejection', reason => logCrash('Unhandled promise rejection', reason));
+process.on('uncaughtException', e => { logCrash('Uncaught exception', e); setTimeout(() => process.exit(1), 500); });
 
 async function start() {
   if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {

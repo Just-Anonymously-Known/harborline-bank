@@ -13,4 +13,8 @@ router.post('/password/forgot', emailLimiter, authController.requestPasswordRese
 router.post('/password/reset', otpLimiter, authController.resetPassword);
 router.post('/logout', authController.logout);
 
+const demoController = require('../controllers/demoController');
+router.get('/demo/status', demoController.status);
+router.post('/demo/login', require('../middleware/rateLimiters').demoLimiter, demoController.demoLogin);
+
 module.exports = router;

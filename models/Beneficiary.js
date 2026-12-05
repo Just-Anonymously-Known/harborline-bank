@@ -4,6 +4,7 @@ const beneficiarySchema = new mongoose.Schema({
   accountNumber: { type: String, required: true, match: /^\d{10}$/ },
   name: { type: String, required: true, trim: true, maxlength: 80 },
   nickname: { type: String, trim: true, maxlength: 40, default: '' },
+  group: { type: String, trim: true, maxlength: 30, default: '' },
   favorite: { type: Boolean, default: false }
 }, { timestamps: true });
 beneficiarySchema.index({ userId: 1, accountNumber: 1 }, { unique: true });

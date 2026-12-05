@@ -141,7 +141,7 @@ async function currentUser(req, res) {
 async function listTransactions(req, res) {
   const offset = Math.max(0, Math.min(5000, Number.parseInt(req.query.offset, 10) || 0));
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 100));
-  const accounts = await Account.find({ userId: req.session.user.id }).select('_id').lean();
+  const accounts = await Account.find({ $or: [{ userId: req.session.user.id }, { jointUserIds: req.session.user.id }] }).select('_id').lean();
   const accountIds = accounts.map(item => item._id);
   const creditCardIds = await Card.find({ userId: req.session.user.id, cardType: 'credit' }).distinct('_id');
   const [entries, purchases, ledgerTotal, purchaseTotal] = await Promise.all([
@@ -197,12 +197,20 @@ async function transfer(req, res) {
   if (!/^\d{10}$/.test(recipientNumber) || !amount || amount > 1000000000) {
     return res.status(400).json({ error: 'Enter a valid 10-digit recipient account and amount up to $10,000,000.' });
   }
+  if (!req._holdConfirmed) {
+    const fraud = require('../services/fraudService');
+    const why = await fraud.check(req.session.user.id, recipientNumber, amount);
+    if (why) {
+      const hold = await fraud.createHold(req.session.user.id, { fromAccountId: req.body.fromAccountId, recipientNumber, amountCents: amount, memo, category }, why);
+      return res.status(202).json({ status: 'needs_confirmation', holdId: String(hold._id), message: 'We paused this payment for your safety. Confirm it was you to send it.', transfer: { status: 'needs_confirmation', amount: money(amount), recipient: 'Account ' + maskAccount(recipientNumber), recipientAccount: maskAccount(recipientNumber), reason: memo, category, holdReason: why } });
+    }
+  }
   const dbSession = await mongoose.startSession();
   let fee = 0, newBalance, recipientName, recipientId, outEntryId, inEntryId, fromLabel, fromNumber, toNumber, createdAt, reviewPending = false;
   try {
     await dbSession.withTransaction(async () => {
       const sender = await Account.findOne(req.body.fromAccountId
-        ? { _id: req.body.fromAccountId, userId: req.session.user.id }
+        ? { _id: req.body.fromAccountId, $or: [{ userId: req.session.user.id }, { jointUserIds: req.session.user.id }] }
         : { userId: req.session.user.id, accountType: 'checking' }).session(dbSession);
       const recipient = await Account.findOne({ accountNumber: recipientNumber }).session(dbSession);
       if (!sender || !recipient || String(recipient._id) === String(sender._id)) throw Object.assign(new Error('Recipient account was not found.'), { status: 400 });
@@ -218,8 +226,9 @@ async function transfer(req, res) {
       if (from.balanceCents < amount + fee) throw Object.assign(new Error(fee ? 'Insufficient funds. This transfer needs $' + fmtMoney(amount + fee) + ' including the $' + fmtMoney(fee) + ' fee.' : 'Insufficient funds for this transfer.'), { status: 400 });
       recipientName = recipientUser.name;
       const user = await User.findById(req.session.user.id).session(dbSession);
+      if (user.isDemo && !recipientUser.isDemo) throw Object.assign(new Error('Demo accounts can only send money to other demo accounts, such as your saved Sample Recipient.'), { status: 400 });
       const dailyLimit = user.dailyTransferLimitCents || DEFAULT_DAILY_LIMIT_CENTS;
-      const accountIds = await Account.find({ userId: user._id }).distinct('_id').session(dbSession);
+      const accountIds = await Account.find({ $or: [{ userId: user._id }, { jointUserIds: user._id }] }).distinct('_id').session(dbSession);
       const startOfDay = new Date(); startOfDay.setUTCHours(0, 0, 0, 0);
       const totals = await LedgerEntry.aggregate([
         { $match: { accountId: { $in: accountIds }, kind: 'transfer_out', createdAt: { $gte: startOfDay } } },
@@ -236,7 +245,7 @@ async function transfer(req, res) {
         reviewPending = true;
         return;
       }
-      const senderUser = await User.findById(from.userId).session(dbSession);
+      const senderUser = await User.findById(req.session.user.id).session(dbSession);
       from.balanceCents -= amount + fee;
       to.balanceCents += amount;
       newBalance = from.balanceCents;
@@ -263,6 +272,7 @@ async function transfer(req, res) {
   // Debit alert for the sender and credit alert for the recipient, each with a PDF receipt (sent in the background).
   queueEntryAlert(outEntryId);
   queueEntryAlert(inEntryId);
+  require('../services/notificationService').spendingAlert(req.session.user.id, amount, 'Transfer to ' + recipientName);
   res.json({
     message: 'Transfer completed.', balance: money(newBalance), recipient: recipientName,
     transfer: {
@@ -301,6 +311,12 @@ async function listScheduledTransfers(req, res) {
   res.json({ transfers: transfers.map(item => ({ id: String(item._id), repeat: item.repeat || 'none', scheduledAt: item.scheduledAt, amount: money(item.amountCents), status: item.status, failureReason: item.failureReason || '', memo: item.memo, recipient: item.toAccountId?.nickname || `•••• ${item.toAccountId?.accountNumber?.slice(-4) || ''}` })) });
 }
 
+async function cancelStandingOrder(req, res) {
+  const item = await ScheduledTransfer.findOneAndUpdate({ _id: String(req.params.id), userId: req.session.user.id, status: 'scheduled', repeat: { $ne: 'none' } }, { status: 'canceled' }, { new: true });
+  if (!item) return res.status(404).json({ error: 'Standing order not found.' });
+  res.json({ message: 'Standing order stopped.' });
+}
+
 async function cancelScheduledTransfer(req, res) {
   const item = await ScheduledTransfer.findOneAndUpdate({ _id: req.params.id, userId: req.session.user.id, status: 'scheduled', scheduledAt: { $gt: new Date() } }, { status: 'canceled' }, { new: true });
   if (!item) return res.status(404).json({ error: 'Upcoming scheduled transfer not found.' });
@@ -333,4 +349,4 @@ async function markNotificationRead(req, res) {
   res.json({ ok: true });
 }
 
-module.exports = { pulse, currentUser, listTransactions, updatePreferences, transfer, listSessions, revokeSession, markNotificationRead, downloadStatement, downloadReceipt, listScheduledTransfers, cancelScheduledTransfer, listTransferReviews };
+module.exports = { pulse, currentUser, listTransactions, updatePreferences, transfer, listSessions, revokeSession, markNotificationRead, downloadStatement, downloadReceipt, listScheduledTransfers, cancelScheduledTransfer, cancelStandingOrder, listTransferReviews };

@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;margin:0;background:#f3f6f8;color:#142b40}@media(prefers-color-scheme:dark){body{background:#0b1620;color:#e3edf5}pre,code{background:#14263a!important}}main{max-width:780px;margin:0 auto;padding:20px 16px 60px}h1{font-size:26px}h2{margin-top:30px;font-size:20px}pre{background:#e8eef3;padding:12px;border-radius:10px;overflow:auto;font-size:13px}code{background:#e8eef3;padding:1px 5px;border-radius:5px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8884;padding:6px;text-align:left;vertical-align:top}.ok{color:#1a9d55}.bad{color:#d33}</style><title>Harborline API</title></head><body><main>
+<h1>Harborline API</h1><p>Read balances and transactions and create payment links from your own app. Keys can never move money. Everything is simulated: no real money is involved.</p>
+<h2>Get a key</h2><p>Sign in, open <b>Developers</b>, choose <b>Create key</b> and approve with your PIN. The key looks like <code>hbk_…</code> and is shown once. Keep it secret and send it on every request:</p>
+<pre>Authorization: Bearer hbk_your_key_here</pre>
+<p>Base address: your Harborline site, for example <code>https://demo-harborline.netlify.app/api/v1</code>. Limit: 60 requests a minute per key.</p>
+<h2>Endpoints</h2>
+<table><tr><th>Method and path</th><th>What it does</th></tr>
+<tr><td><code>GET /api/v1/me</code></td><td>Your name and accounts with balances.</td></tr>
+<tr><td><code>GET /api/v1/transactions</code></td><td>Latest transactions. Query: <code>account</code> (account number, default checking), <code>limit</code> (1-100), <code>starting_after</code> (a transaction id) for the next page.</td></tr>
+<tr><td><code>GET /api/v1/payment-links</code></td><td>Your payment links.</td></tr>
+<tr><td><code>POST /api/v1/payment-links</code></td><td>Create a link. JSON body: <code>title</code>, optional <code>amount</code> (for example "25.00"), optional <code>single_use</code> (true/false). Returns the link and its <code>url</code>.</td></tr>
+<tr><td><code>GET /api/v1/payment-links/{slug}</code></td><td>Status, number of payments and amount received.</td></tr></table>
+<h2>Example</h2>
+<pre>curl https://YOUR-SITE/api/v1/me \
+  -H "Authorization: Bearer hbk_your_key_here"
+
+curl -X POST https://YOUR-SITE/api/v1/payment-links \
+  -H "Authorization: Bearer hbk_your_key_here" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Logo design","amount":"75.00"}'</pre>
+<p>Errors come back as <code>{"error":"…"}</code> with a normal HTTP status (401 bad key, 404 not found, 429 too many requests).</p>
+<h2>Webhooks</h2>
+<p>In <b>Developers</b>, add an <code>https://</code> address and choose events. We send a <code>POST</code> with JSON when they happen. Your server should answer with any 2xx status within 5 seconds. After 15 failures in a row the webhook is paused.</p>
+<table><tr><th>Event</th><th>When</th></tr>
+<tr><td><code>payment.received</code></td><td>Money arrives in one of your accounts.</td></tr>
+<tr><td><code>payment.sent</code></td><td>Money leaves one of your accounts by transfer.</td></tr>
+<tr><td><code>deposit.received</code></td><td>A deposit or reward is credited.</td></tr>
+<tr><td><code>invoice.paid</code></td><td>Someone pays one of your business invoices.</td></tr></table>
+<pre>{
+  "id": "evt_9f2c…",
+  "type": "payment.received",
+  "created": "2026-12-05T10:15:00.000Z",
+  "data": { "transaction_id": "…", "account": "7412345678", "amount": "75.00",
+            "currency": "USD", "description": "Payment: Logo design",
+            "counterparty": "Ada Obi", "balance_after": "1075.00" }
+}</pre>
+<h3>Check the signature</h3>
+<p>Every call has a header <code>Harborline-Signature: t=1733390000,v1=abcdef…</code>. Compute an HMAC-SHA256 of <code>t + "." + rawBody</code> with your webhook secret (<code>whsec_…</code>), as hex, and compare it to <code>v1</code>. Reject calls whose <code>t</code> is more than five minutes old.</p>
+<pre>const crypto = require('crypto');
+function verify(rawBody, header, secret) {
+  const t = /t=(\d+)/.exec(header)[1], v1 = /v1=([a-f0-9]+)/.exec(header)[1];
+  const mine = crypto.createHmac('sha256', secret).update(t + '.' + rawBody).digest('hex');
+  return Math.abs(Date.now() / 1000 - Number(t)) < 300 &&
+    crypto.timingSafeEqual(Buffer.from(mine), Buffer.from(v1));
+}</pre>
+<p><a href="/">Back to Harborline</a> · <a href="/status.html">Status</a></p></main></body></html>

@@ -97,10 +97,11 @@ async function redeemReferral(req, res) {
 async function updateBeneficiary(req, res) {
   const patch = {};
   if (req.body.nickname !== undefined) patch.nickname = String(req.body.nickname || '').trim().slice(0, 40);
+  if (req.body.group !== undefined) patch.group = String(req.body.group || '').trim().slice(0, 30);
   if (req.body.favorite !== undefined) patch.favorite = Boolean(req.body.favorite);
   const item = await Beneficiary.findOneAndUpdate({ _id: req.params.id, userId: req.session.user.id }, { $set: patch }, { new: true });
   if (!item) return res.status(404).json({ error: 'Saved recipient not found.' });
-  res.json({ beneficiary: { id: String(item._id), accountNumber: item.accountNumber, name: item.name, nickname: item.nickname, favorite: item.favorite } });
+  res.json({ beneficiary: { id: String(item._id), accountNumber: item.accountNumber, name: item.name, nickname: item.nickname, favorite: item.favorite, group: item.group || '' } });
 }
 
 /* ---------- "This wasn't me" lock from the sign-in email ---------- */

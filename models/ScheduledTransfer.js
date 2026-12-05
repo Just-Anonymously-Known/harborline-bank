@@ -16,4 +16,5 @@ const schema = new mongoose.Schema({
 }, { timestamps: true });
 
 schema.index({ status: 1, scheduledAt: 1 });
+schema.index({ userId: 1, scheduledAt: -1 });
 module.exports = mongoose.model('ScheduledTransfer', schema);

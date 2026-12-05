@@ -7,9 +7,9 @@ const { cents, money, fmtMoney } = require('../utils/finance');
 const { sendTransactionAlert } = require('../services/emailAlertService');
 
 async function listAccounts(req, res) {
-  const accounts = await Account.find({ userId: req.session.user.id }).sort({ accountType: 1, createdAt: 1 }).lean();
+  const accounts = await Account.find({ $or: [{ userId: req.session.user.id }, { jointUserIds: req.session.user.id }] }).sort({ accountType: 1, createdAt: 1 }).lean();
   res.json({ accounts: accounts.map(account => ({
-    id: String(account._id), accountNumber: account.accountNumber, accountType: account.accountType,
+    id: String(account._id), accountNumber: account.accountNumber, accountType: account.accountType, shared: String(account.userId) !== String(req.session.user.id),
     nickname: account.nickname || '', status: account.status, balance: (account.balanceCents / 100).toFixed(2), currency: account.currency
   })) });
 }

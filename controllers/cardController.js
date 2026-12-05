@@ -20,7 +20,8 @@ async function listCards(req, res) {
   }
   res.json({ cards: cards.map(card => ({
     id: String(card._id), cardType: card.cardType, last4: card.last4, status: card.status,
-    creditLimit: money(card.creditLimitCents), monthlyLimit: card.monthlyLimitCents ? money(card.monthlyLimitCents) : null, balance: money(card.balanceCents), rewardsPoints: card.rewardsPoints
+    creditLimit: money(card.creditLimitCents), monthlyLimit: card.monthlyLimitCents ? money(card.monthlyLimitCents) : null, balance: money(card.balanceCents), rewardsPoints: card.rewardsPoints,
+    ...(card.cardType === 'credit' ? (() => { const d = require('../services/automationService').cardDue(card.balanceCents); return { minimumPayment: money(d.minimumCents), dueDate: d.dueDate }; })() : {})
   })) });
 }
 
@@ -80,7 +81,7 @@ async function debitPurchase(req, res) {
   const category = categories.includes(req.body.category) ? req.body.category : 'Other';
   if (!amount) return res.status(400).json({ error: 'Enter a valid purchase amount.' });
   const dbSession = await mongoose.startSession();
-  let remaining, entryId;
+  let remaining, entryId, roundedUp = 0;
   try {
     await dbSession.withTransaction(async () => {
       const card = await Card.findOne({ userId: req.session.user.id, cardType: 'debit' }).session(dbSession);
@@ -98,13 +99,16 @@ async function debitPurchase(req, res) {
         amountCents: amount, balanceAfterCents: remaining, description, category
       }], { session: dbSession });
       entryId = ledger._id;
+      roundedUp = await require('../services/automationService').roundUp(dbSession, req.session.user.id, account, amount);
+      remaining = account.balanceCents;
       await CardTransaction.create([{ userId: req.session.user.id, cardId: card._id, kind: 'purchase', amountCents: amount, description, category }], { session: dbSession });
       await notify(req.session.user.id, 'Debit card purchase', `$${fmtMoney(amount)} at ${description}.`, dbSession);
     });
   } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
   finally { await dbSession.endSession(); }
   queueEntryAlert(entryId);
-  res.json({ message: 'Card purchase recorded.', balance: money(remaining) });
+  require('../services/notificationService').spendingAlert(req.session.user.id, amount, description);
+  res.json({ message: roundedUp ? 'Card purchase recorded. $' + money(roundedUp) + ' rounded up to savings.' : 'Card purchase recorded.', balance: money(remaining), roundUp: money(roundedUp) });
 }
 
 async function creditPurchase(req, res) {
@@ -175,7 +179,8 @@ async function creditStatement(req, res) {
   const activity = await CardTransaction.find({ cardId: card._id, createdAt: { $gte: start, $lt: end } }).sort({ createdAt: -1 }).lean();
   const purchases = activity.filter(item => item.kind === 'purchase').reduce((sum, item) => sum + item.amountCents, 0);
   const payments = activity.filter(item => item.kind === 'payment').reduce((sum, item) => sum + item.amountCents, 0);
-  res.json({ month, balance: money(card.balanceCents), creditLimit: money(card.creditLimitCents), purchases: money(purchases), payments: money(payments), rewardsPoints: card.rewardsPoints, activity: activity.map(item => ({ ...item, amount: money(item.amountCents) })) });
+  const due = require('../services/automationService').cardDue(card.balanceCents);
+  res.json({ month, minimumPayment: money(due.minimumCents), dueDate: due.dueDate, balance: money(card.balanceCents), creditLimit: money(card.creditLimitCents), purchases: money(purchases), payments: money(payments), rewardsPoints: card.rewardsPoints, activity: activity.map(item => ({ ...item, amount: money(item.amountCents) })) });
 }
 
 module.exports = { revealCard, setCardLimit, cardDetails, listCards, setCardStatus, debitPurchase, creditPurchase, payCreditCard, creditStatement };

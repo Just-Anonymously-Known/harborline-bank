@@ -1,5 +1,8 @@
 # Harborline
 
+[![CI](https://github.com/YOUR_GITHUB_USER/YOUR_REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/YOUR_REPO/actions)
+
+
 Harborline is a banking-style web application with customer signup, email OTP verification, account balances, customer-to-customer transfers, an administrator account, administrator funding controls, and opted-in customer email.
 
 ## Add your local services
@@ -229,3 +232,57 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **Failed sign-ins** report and **JSON backup** download (owner) on the admin dashboard. Backups exclude passwords, PINs and secrets. Also enable Atlas backups.
 - **Free Render plan**: no cron; jobs run on API requests. A wake-up banner shows while the server starts. Point an uptime pinger (e.g. UptimeRobot) at `/api/health` to reduce cold starts.
 - Other env: `MONTHLY_STATEMENTS=on`, `LOGIN_ALERTS=off`, `REFERRAL_BONUS`, `ALERT_LARGE_TRANSFER`.
+
+## v13 (Stage 1): demo login, settings, help centre, disputes, checklist
+
+- **Demo login**: "Explore a live demo" on the sign-in page creates a private visitor account with sample history, a saved Sample Recipient and a savings goal. Visitors can only send money to other demo accounts, cannot change profile details, and never trigger real emails (`@harborline.demo` addresses are skipped). Visitors are deleted after 24 hours by the background job. Limit: 6 demos per hour per IP, 300 live at once. Turn it off with `DEMO_LOGIN=off` on Render.
+- **Settings page**: theme (auto/light/dark), language, email alerts, sign-in alerts, and a "large payment" alert amount (in-app plus email when a transfer or card purchase reaches it).
+- **Report a problem**: on any transaction, creates a high-priority support ticket with the transaction reference.
+- **Help centre**: searchable FAQ on the Help page.
+- **Get started checklist** on Overview (PIN, 2FA, recipient, budget, goal, alert amount, first transfer), hideable.
+
+## v14 (Stage 2): security and compliance
+
+- **ID verification (KYC)**: customers upload an ID photo (compressed in the browser, stored in the database, viewable only by owner/operations admins and every view is audited). Approval raises the daily limit to `KYC_DAILY_LIMIT` dollars (default 250000). Rejection deletes the image and tells the customer why.
+- **Trusted devices**: "Trust this device for 30 days" at the sign-in code screen or in Security skips the emailed code on that browser (authenticator-app users still enter their code). Remove devices or use **Sign out everywhere else** in Security. A sign-in history list shows recent accepted and failed attempts.
+- **Fraud holds**: an instant transfer is paused (nothing moves) when it is a first payment to a new recipient of `FRAUD_NEW_PAYEE_AMOUNT` dollars or more (default 1000), five or more payments in 10 minutes, or 5x the customer's usual amount. The customer gets an email and in-app notice and confirms with their PIN or cancels; holds expire after 2 hours. Turn off with `FRAUD_RULES=off`.
+- **Two-person approval**: set `TWO_PERSON_APPROVAL=on`. Admin funding of `FUNDING_APPROVAL_THRESHOLD` dollars or more (default 100000) and customer deletion are queued; a different owner approves or rejects in the Approvals card. Needs at least two owner accounts.
+- **Compliance reports**: large transactions and dormant accounts with CSV download (Admin → Dashboard). The audit trail export is unchanged.
+- **Account recovery**: a public form on the sign-in page creates a high-priority ticket that automatically checks name, date of birth and phone digits. Owners can change the account email after the check (customer signed out everywhere, old and new address notified).
+- **Privacy**: customers can download their data as JSON and request account closure (password required); the request lands in support for an admin to complete.
+
+## v15 (Stage 3): lending, wallets, payments and business
+
+- **Loans**: customers apply (amount, term, purpose); admins approve or reject with an audited reason (Admin → Loans); approval pays out to checking. Repayments need the PIN. `LOAN_APR` (default 12), `LOAN_MAX` (default 50000), `LOAN_REQUIRE_KYC=on` to require verified ID.
+- **Overdraft**: an admin sets a limit per customer (by email). Drawing adds money to checking with a 1.5% fee and is repaid like a loan.
+- **Fixed deposits**: 3/6/12 months at 6/8/10%. Maturity is paid out automatically by the background job; breaking early returns principal minus 1%, no interest.
+- **Wallets**: hold foreign currencies and convert at live rates with a `WALLET_SPREAD` (default 0.5%).
+- **Joint accounts**: invite another customer; the account is shared once they accept. Both holders can use it.
+- **Payment links and QR codes**: `/#/pay/<slug>` opens a pay dialog after sign-in. QR codes are drawn in the browser by a small built-in encoder (no external library).
+- **Gift vouchers** (HB-XXXX-XXXX-XXXX), **bill splitting** (sends money requests), **direct debits** (payee collects up to a limit you set), **standing orders** list with Stop.
+- **Business accounts**: separate account, invoices with pay links (optionally emailed), team roles (owner, admin, accountant, viewer), owner funding/withdrawal, bulk payouts (up to 50 lines).
+- **Round-ups**: Settings → Savings. Card purchases round up to the next dollar into your savings account.
+- **Auto-save** for goals (weekly or monthly), **recipient groups** (Family, Suppliers, Friends), **credit card minimum payment and due date** (25th) with a reminder 3 days before.
+- Background jobs run on API requests (free Render plan has no cron): goal auto-save, deposit maturity, card reminders.
+
+## v16 (Stage 4): API, tools, operations, quality
+
+**Screenshots** (simulated data) and a short walkthrough video: [`docs/demo.webm`](docs/demo.webm)
+
+| | |
+|---|---|
+| ![Overview](docs/screenshots/overview.png) | ![Pay](docs/screenshots/pay-and-receive.png) |
+| ![Loans](docs/screenshots/loans.png) | ![Business](docs/screenshots/business.png) |
+| ![Developers](docs/screenshots/developers.png) | ![Admin operations](docs/screenshots/admin-operations.png) |
+
+- **Public API** (`/api/v1`, Bearer key, 60 requests a minute): balances, transactions, payment links. Keys are stored as hashes, shown once, created with the PIN and can never move money. Docs: `/docs.html`.
+- **Webhooks**: `payment.received`, `payment.sent`, `deposit.received`, `invoice.paid`. Signed with HMAC-SHA256 (`Harborline-Signature`), https only, private addresses blocked, paused after 15 failures in a row.
+- **Transactions**: private notes and tags, search across them, tag filter, Excel export (.xls, formula-safe).
+- **Accessibility**: larger text, higher contrast, reduce motion, skip link, keyboard focus rings. **Device notifications** while the app is open or in the background (true closed-app push would need `web-push` and VAPID keys).
+- **Referral leaderboard** on Overview.
+- **Admin → Operations**: live activity feed, explainable risk scores, revenue (fees, loan interest, interest paid), support response times and targets (4 h high, 24 h normal) with ticket owner, email campaigns to customer segments (audited), weekly or daily owner report (`REPORT_FREQUENCY`), error log.
+- **Public status page** `/status.html` (data from `/api/status`).
+- **Quality**: `npm test` (Node's built-in test runner, no database needed), GitHub Actions CI (`.github/workflows/ci.yml`, replace `YOUR_GITHUB_USER/YOUR_REPO` in the badge), errors saved to the admin error log for 30 days.
+- **Docker**: `cp .env.example .env`, fill it in, then `docker compose up --build`. Starts MongoDB (as a replica set, needed for transactions) and the app at http://localhost:3000.
+- **Speed**: extra database indexes (ledger by kind/date, notifications, loans, tickets, schedules), short in-memory caches (fees, status), static files cached by the browser.
+- All settings are listed in `.env.example`.

@@ -1,0 +1,26 @@
+# One command to run Harborline locally:  docker compose up --build
+# Then open http://localhost:3000  (copy .env.example to .env first and fill in the secrets)
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]   # a replica set is needed for database transactions
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try{rs.status().ok}catch(e){rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok}\""]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    volumes: [mongo-data:/data/db]
+  app:
+    build: .
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongo:27017/harborline?replicaSet=rs0
+      PORT: 3000
+      APP_ORIGIN: http://localhost:3000
+    ports: ["3000:3000"]
+volumes:
+  mongo-data:

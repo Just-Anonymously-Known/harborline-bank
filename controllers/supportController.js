@@ -52,6 +52,8 @@ async function replyAdmin(req,res){
  const ticket=await SupportTicket.findById(req.params.id);
  if(!ticket)return res.status(404).json({error:'Ticket not found.'});
  ticket.replies.push({author:'support',message});
+ if(!ticket.firstResponseAt)ticket.firstResponseAt=new Date();
+ if(!ticket.assignee&&req.session.user?.id){const a=await User.findById(req.session.user.id).select('email').lean();ticket.assignee=a?.email||''}
  ticket.status=req.body.status==='resolved'?'resolved':'in_progress';
  await ticket.save();
  if(ticket.userId){try{await require('../services/notificationService').notify(ticket.userId,'Support replied',`Support replied to "${ticket.subject}". Open Help & support to read it.`)}catch(e){}}

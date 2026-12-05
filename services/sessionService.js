@@ -18,6 +18,7 @@ async function alertLogin(req, user, label) {
   try {
     if (user.role !== 'customer' || !user.email) return;
     if (String(process.env.LOGIN_ALERTS || '').toLowerCase() === 'off') return;
+    if (user.settings && user.settings.signInAlerts === false) return;
     const known = await DeviceSession.countDocuments({ userId: user._id });
     const seenBefore = known ? await DeviceSession.countDocuments({ userId: user._id, label }) : 1;
     const isNew = Boolean(known) && !seenBefore;

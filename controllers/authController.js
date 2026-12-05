@@ -347,6 +347,11 @@ async function login(req, res) {
     });
   }
 
+  if (!user.totpEnabled && user.role === 'customer' && await require('./trustController').isTrusted(req, user)) {
+    const info = await establishSession(req, user);
+    return res.json({ user: safeUser(user), csrf: info.csrf, trusted: true });
+  }
+
   if (user.totpEnabled) {
     req.session.pendingAuthEmail = user.email;
     req.session.pendingTotp = user.email;
@@ -384,6 +389,7 @@ async function verifyLoginOtp(req, res) {
     if (!result.ok) return res.status(result.locked ? 423 : 400).json({ error: result.locked ? 'Too many wrong codes. Try again in 15 minutes.' : 'That code is not correct. Check your authenticator app and try again.' });
     delete req.session.pendingTotp;
     const info = await establishSession(req, tUser);
+    if (req.body?.trust === true) await require('./trustController').addTrusted(req, res, tUser).catch(() => {});
     return res.json({ user: safeUser(tUser), csrf: info.csrf });
   }
 
@@ -410,6 +416,7 @@ async function verifyLoginOtp(req, res) {
   await user.save();
 
   const sessionInfo = await establishSession(req, user);
+  if (req.body?.trust === true && user.role === 'customer') await require('./trustController').addTrusted(req, res, user).catch(() => {});
 
   return res.json({
     user: safeUser(user),
