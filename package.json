@@ -23,6 +23,7 @@
     "mongoose": "^8.12.0",
     "nodemailer": "^6.10.0",
     "pdfkit": "^0.20.2",
-    "serverless-http": "^3.2.0"
+    "serverless-http": "^3.2.0",
+    "web-push": "^3.6.7"
   }
 }

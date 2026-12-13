@@ -97,6 +97,7 @@ async function backgroundJobs() {
   await sendReminders().catch(e => console.error('reminders', e.message));
   await require('./demoService').purgeOldVisitors().catch(e => console.error('demo purge', e.message));
   await require('../controllers/opsController').runScheduledReport().catch(e => console.error('report', e.message));
+  await require('./loanJobs').runLoanJobs();
   await require('./automationService').runGoalAutosave().catch(e => console.error('autosave', e.message));
   await require('./automationService').sendCardDueReminders().catch(e => console.error('card due', e.message));
   await require('../controllers/lendingController').matureDeposits().catch(e => console.error('deposits', e.message));

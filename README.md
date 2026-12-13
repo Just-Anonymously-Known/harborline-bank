@@ -286,3 +286,24 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **Docker**: `cp .env.example .env`, fill it in, then `docker compose up --build`. Starts MongoDB (as a replica set, needed for transactions) and the app at http://localhost:3000.
 - **Speed**: extra database indexes (ledger by kind/date, notifications, loans, tickets, schedules), short in-memory caches (fees, status), static files cached by the browser.
 - All settings are listed in `.env.example`.
+
+
+## Loans (v11)
+
+- **Professional application**: four steps (loan type, amount, term and purpose; employment, income, expenses, dependants and housing; optional guarantor and documents; review and consent) with a live quote and affordability meter.
+- **Loan types** with their own rates: personal, business, education, home, emergency.
+- **Automatic assessment**: a 0-100 score with reasons and a suggested decision. It is advice only; an admin decides.
+- **Offers**: an approved loan becomes an offer (admin may approve a smaller amount). The customer reads the agreement, accepts with their PIN within 7 days, and only then is the money paid out.
+- **Repayment**: schedule, early payoff with interest saved, optional auto-pay, due-soon and overdue reminders, late fee (5% of the instalment, minimum $5, after a 3-day grace period).
+- **Agreement PDF**, guarantor accept/decline, document upload (PDF/JPG/PNG, 3 files of 2 MB) with audited admin downloads, admin portfolio stats.
+- Settings: `LOAN_APR`, `LOAN_MAX`, `LOAN_REQUIRE_KYC`.
+
+## More in v12
+
+- **Loan pre-check**: "Check your chances" on the Loans page. Saves nothing.
+- **Skip a payment** (one per loan, after two payments, small fee `LOAN_HOLIDAY_FEE`, admin approves) and **Borrow more** (top-up: the old loan is settled from the new money; admin approves).
+- **Overdue follow-up** for admins: late loans with notes, promise-to-pay dates and one-click reminders.
+- **Virtual cards**: up to 5 per customer, each with its own limit, one-time option, freeze and close. Details are shown only after the PIN.
+- **Push alerts that work when the app is closed**: run `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the server. Customers turn it on in Settings > Device notifications. Without the keys everything else still works.
+- **Languages**: English, Français, Español for menus, titles and buttons (Settings > Language).
+- `npm install` is now used in the Dockerfile and CI so a new package does not need a rebuilt lockfile.

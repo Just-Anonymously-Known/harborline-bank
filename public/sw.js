@@ -1,5 +1,5 @@
 // Harborline service worker: caches the app screens only. Banking data (/api) is never cached or touched.
-const VERSION = 'hl-v1';
+const VERSION = 'hl-v2';
 const SHELL = ['/', '/index.html', '/offline.html', '/config.js', '/manifest.webmanifest', '/icon.svg', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
@@ -25,4 +25,14 @@ self.addEventListener('fetch', event => {
     const refresh = fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; }).catch(() => cached);
     return cached || refresh;
   }));
+});
+
+// Push alerts from the server (arrive even when Harborline is closed).
+self.addEventListener('push', event => {
+  let d = {}; try { d = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(d.title || 'Harborline', { body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'hb-push' }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => { for (const c of list) { if ('focus' in c) return c.focus(); } return self.clients.openWindow('/'); }));
 });

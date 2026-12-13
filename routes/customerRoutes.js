@@ -56,6 +56,12 @@ router.post('/goals/:id/withdraw', requireAuth, goalController.withdraw);
 router.patch('/goals/:id/auto', requireAuth, goalController.setAuto);
 router.delete('/standing-orders/:id', requireAuth, customerController.cancelStandingOrder);
 router.get('/cards', requireAuth, cardController.listCards);
+const vcard = require('../controllers/virtualCardController');
+router.get('/virtual-cards', requireAuth, vcard.list);
+router.post('/virtual-cards', requireAuth, vcard.create);
+router.patch('/virtual-cards/:id/status', requireAuth, vcard.setStatus);
+router.post('/virtual-cards/:id/reveal', requireAuth, requireTxAuth, vcard.reveal);
+router.post('/virtual-cards/:id/purchase', requireAuth, vcard.purchase);
 router.patch('/cards/:type/status', requireAuth, cardController.setCardStatus);
 router.post('/cards/debit/purchase', requireAuth, cardController.debitPurchase);
 router.post('/cards/credit/purchase', requireAuth, cardController.creditPurchase);
@@ -69,6 +75,10 @@ router.post('/profile/change/verify', requireAuth, otpLimiter, profileController
 router.post('/notifications/read-all', requireAuth, notificationController.markAllRead);
 router.get('/rates', requireAuth, async (req, res) => { const fees = await require('../services/feeService').getFees(); res.json({ savingsApy: require('../services/interestService').apy(), fees }); });
 const settingsController = require('../controllers/settingsController');
+const pushSvc = require('../services/pushService');
+router.get('/push/config', requireAuth, pushSvc.config);
+router.post('/push/subscribe', requireAuth, pushSvc.subscribe);
+router.post('/push/unsubscribe', requireAuth, pushSvc.unsubscribe);
 router.get('/settings', requireAuth, settingsController.getSettings);
 router.post('/settings', requireAuth, settingsController.saveSettings);
 router.get('/checklist', requireAuth, settingsController.checklist);
@@ -119,10 +129,30 @@ const wallets = require('../controllers/walletController');
 const joint = require('../controllers/jointController');
 const payc = require('../controllers/payController');
 const biz = require('../controllers/businessController');
-router.get('/loans/quote', requireAuth, lending.quote);
-router.get('/loans', requireAuth, lending.listMine);
-router.post('/loans', requireAuth, otpLimiter, lending.apply);
-router.post('/loans/:id/repay', requireAuth, requireTxAuth, lending.repay);
+
+
+
+
+const loanc = require('../controllers/loanController');
+router.get('/loans/quote', requireAuth, loanc.quote);
+const loanX = require('../controllers/loanExtrasController');
+router.get('/loans/precheck', requireAuth, loanX.precheck);
+router.post('/loans/:id/holiday', requireAuth, loanX.holidayRequest);
+router.post('/loans/:id/topup', requireAuth, otpLimiter, loanX.topUp);
+router.get('/loans', requireAuth, loanc.listMine);
+router.post('/loans', requireAuth, otpLimiter, loanc.apply);
+router.post('/loans/:id/cancel', requireAuth, loanc.cancel);
+router.post('/loans/:id/guarantor', requireAuth, loanc.guarantorRespond);
+router.post('/loan-docs/:id', requireAuth, otpLimiter, loanc.uploadDoc);
+router.get('/loans/:id/documents', requireAuth, loanc.listDocs);
+router.get('/loans/:id/documents/:docId', requireAuth, loanc.myDoc);
+router.get('/loans/:id/schedule', requireAuth, loanc.scheduleOf);
+router.get('/loans/:id/agreement', requireAuth, loanc.agreement);
+router.get('/loans/:id/agreement.pdf', requireAuth, otpLimiter, loanc.agreementPdf);
+router.post('/loans/:id/accept', requireAuth, requireTxAuth, loanc.accept);
+router.post('/loans/:id/decline-offer', requireAuth, loanc.declineOffer);
+router.post('/loans/:id/repay', requireAuth, requireTxAuth, loanc.repay);
+router.post('/loans/:id/autopay', requireAuth, requireTxAuth, loanc.setAutopay);
 router.post('/overdraft/draw', requireAuth, requireTxAuth, lending.draw);
 router.get('/deposits', requireAuth, lending.fdList);
 router.post('/deposits', requireAuth, requireTxAuth, lending.fdOpen);

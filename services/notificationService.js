@@ -2,7 +2,10 @@ const Notification = require('../models/Notification');
 
 function notify(userId, title, message, session) {
   const item = { userId, title, message: String(message).slice(0, 300) };
-  return session ? Notification.create([item], { session }) : Notification.create(item);
+  const made = session ? Notification.create([item], { session }) : Notification.create(item);
+  // Also push to the customer's devices (no-op unless VAPID keys are set). Never blocks or breaks the caller.
+  Promise.resolve(made).then(() => { try { return require('./pushService').sendPush(userId, title, item.message); } catch (e) {} }).catch(() => {});
+  return made;
 }
 
 // Tell the customer when a single payment is at or above the amount they chose in Settings.

@@ -50,6 +50,7 @@ function createApp() {
     connectSrc: ["'self'", 'https://harborline-bank.onrender.com']
   } } }));
   app.use('/api/kyc', express.json({ limit: '1mb' }));
+  app.use('/api/loan-docs', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '20kb' }));
   app.use(session({
     store: MongoStore.create({
