@@ -1,15 +1,11 @@
+// Replaces the old lending tests (loans moved to services/loanService.js; see loanService.test.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const lending = require('../controllers/lendingController');
+const L = require('../services/loanService');
 
-function call(query) { return new Promise(resolve => { const res = { status() { return this; }, json(o) { resolve(o); return this; } }; lending.quote({ query }, res); }); }
-test('loan quote uses the standard amortisation formula', async () => {
-  const q = await call({ amount: '1000', months: '12' });
-  assert.equal(q.apr, 12);
-  assert.equal(q.monthly, '88.85');
+test('monthly payment is zero-interest division when the rate is 0', () => {
+  assert.equal(L.monthlyPayment(120000, 0, 12), 10000);
 });
-test('loan quote rejects a term that is too short or too long', async () => {
-  assert.ok((await call({ amount: '1000', months: '2' })).error);
-  assert.ok((await call({ amount: '1000', months: '61' })).error);
-  assert.ok((await call({ amount: 'abc', months: '12' })).error);
+test('a loan of a given term never has a negative payment', () => {
+  for (const n of [3, 12, 60]) assert.ok(L.monthlyPayment(500000, 12, n) > 0);
 });
