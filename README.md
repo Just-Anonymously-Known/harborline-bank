@@ -138,6 +138,7 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **Live balances**: the sender's balance drops immediately and the recipient's balance and Transactions list update by themselves within seconds (no refresh needed), with a pop-up for incoming credits.
 - **Names and reasons** on every transaction (sender/recipient, reason, category, masked account) with a details view.
 - **Help & support**: chat assistant (English, Spanish, French, Portuguese, German and more keywords), a message/complaint form, ticket history with replies, and an admin **Support inbox**. Customers get a notification when support replies.
+- **Push notification prompt**: signed-in customers are asked once (again after 14 days if they say "Not now") whether to allow push notifications, once the server has VAPID keys.
 - **Languages**: a language selector in the header plus an offer to translate based on the browser/device language. It uses Google Website Translator, so the page needs internet access to translate.
 - New API routes: `GET /api/accounts/lookup/:number`, `GET /api/me/pulse`, `POST /api/support/tickets/:id/reply`.
 - `netlify.toml` Content-Security-Policy now allows the translator. Redeploy it with the site.
@@ -305,5 +306,6 @@ The chatbot answers common navigation and banking questions. It does not access 
 - **Overdue follow-up** for admins: late loans with notes, promise-to-pay dates and one-click reminders.
 - **Virtual cards**: up to 5 per customer, each with its own limit, one-time option, freeze and close. Details are shown only after the PIN.
 - **Push alerts that work when the app is closed**: run `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the server. Customers turn it on in Settings > Device notifications. Without the keys everything else still works.
+- **Push notification prompt**: signed-in customers are asked once (again after 14 days if they say "Not now") whether to allow push notifications, once the server has VAPID keys.
 - **Languages**: English, Français, Español for menus, titles and buttons (Settings > Language).
 - `npm install` is now used in the Dockerfile and CI so a new package does not need a rebuilt lockfile.

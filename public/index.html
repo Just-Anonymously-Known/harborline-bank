@@ -2340,7 +2340,7 @@ function hbQRsvg(text,px){const G=hbQR(text),n=G.length,q=4;let d='';G.forEach((
 
   /* ===== real push (works when the app is closed, once the server has VAPID keys) ===== */
   const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
-  async function subscribePush(){try{if(!('PushManager' in window)||Notification.permission!=='granted')return;const cfg=await api('/api/push/config');if(!cfg.enabled)return;const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(cfg.publicKey)});await post('/api/push/subscribe',{subscription:sub.toJSON()})}catch(e){}}
+  window.__subscribePush=subscribePush;async function subscribePush(){try{if(!('PushManager' in window)||Notification.permission!=='granted')return;const cfg=await api('/api/push/config');if(!cfg.enabled)return;const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(cfg.publicKey)});await post('/api/push/subscribe',{subscription:sub.toJSON()})}catch(e){}}
   document.addEventListener('click',e=>{if(e.target.closest('#pushEnable'))setTimeout(subscribePush,1500)});
   setTimeout(()=>{if(state.user&&state.user.role!=='admin')subscribePush()},6000);
 
@@ -2371,6 +2371,27 @@ function hbQRsvg(text,px){const G=hbQR(text),n=G.length,q=4;let d='';G.forEach((
   if(sb){new MutationObserver(addLangCard).observe(sb,{childList:true});addLangCard()}
   if(lang!=='en'){document.documentElement.lang=lang;setTimeout(()=>apply(),300)}
   window.__hlLang=setLang;
+})();
+
+/* ---------- v18b: friendly one-time prompt to turn on alerts ---------- */
+(function(){
+  const KEY='hl_push_ask';
+  const supported=()=>'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+  const snoozed=()=>{try{const t=Number(localStorage.getItem(KEY)||0);return Date.now()-t<14*86400000}catch{return false}};
+  const snooze=()=>{try{localStorage.setItem(KEY,String(Date.now()))}catch{}};
+  async function maybeAsk(){
+    if(!supported()||!state.user||state.user.role==='admin'||Notification.permission!=='default'||snoozed())return;
+    if(document.querySelector('#pushAsk'))return;
+    let cfg;try{cfg=await api('/api/push/config')}catch{return}
+    if(!cfg.enabled)return;
+    const bar=document.createElement('div');bar.id='pushAsk';bar.setAttribute('role','dialog');bar.setAttribute('aria-label','Turn on push notifications');
+    bar.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;max-width:460px;margin:0 auto;z-index:60;background:var(--card,#fff);color:var(--text,#111);border:1px solid #8884;border-radius:14px;padding:14px;box-shadow:0 8px 30px #0003';
+    bar.innerHTML='<strong>Turn on push notifications?</strong><p class="hint" style="margin:6px 0 10px">Get a notification on this device for payments, loan reminders and security, even when the app is closed. You can turn this off any time.</p><div class="quick" style="justify-content:flex-end"><button class="secondary small" id="pushNo" type="button">Not now</button><button class="primary small" id="pushYes" type="button">Allow notifications</button></div>';
+    document.body.appendChild(bar);
+    $('#pushNo').onclick=()=>{snooze();bar.remove()};
+    $('#pushYes').onclick=async()=>{bar.remove();snooze();const r=await Notification.requestPermission();toast(r==='granted'?'Push notifications are on for this device.':'No problem. You can turn them on later in Settings.');const s=$('#pushState');if(s)s.textContent=r==='granted'?'On':'Off';if(r==='granted')setTimeout(()=>{const b=document.querySelector('#pushEnable');if(window.__subscribePush)window.__subscribePush()},0)};
+  }
+  setInterval(maybeAsk,15000);setTimeout(maybeAsk,9000);
 })();
 
 </script></body></html>
